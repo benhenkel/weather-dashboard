@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skies &amp; Tides</title>
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Skies &amp; Tides"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#a5d8f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#12304a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' aria-hidden='true'%3E%3Ccircle cx='20' cy='17' r='10' fill='%23f8b62d'/%3E%3Cpath d='M2 24c4-4 8-4 12 0s8 4 12 0 8-4 12 0v5a18 18 0 0 1-36 0z' fill='%232f8fcb'/%3E%3Cpath d='M4 31c4-3 7-3 11 0s7 3 11 0 7-3 10 0a18 18 0 0 1-32 0z' fill='%2314507a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
@@ -155,6 +158,10 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 @media(max-width:700px){h1{font-size:25px}#read b{font-size:19px}#read div{padding:8px 10px}#read{gap:7px}#tabs{gap:3px;padding-left:10px;padding-right:10px}#tabs .btn{padding:0 7.5px;font-size:13.5px}#sumP{display:block}}
 #sumN{display:inline-block;margin-right:10px;padding:2px 12px;border-radius:99px;background:var(--card);font-size:14px;white-space:nowrap}#sumN[hidden]{display:none}#sumP{display:block;margin:4px 0 0;max-width:none}#sumD .bt{display:block!important;margin-top:4px;line-height:1.7}#sumD .bt::before{content:none!important}#sumD .bt .sc{display:inline-block;padding:0 8px;margin-left:4px;font-size:13px;line-height:1.6;white-space:nowrap}#sumN b{font-family:var(--round);font-weight:800}
 @media(max-width:700px){#sumN{margin:4px 0 2px}}
+#alerts:empty{display:none}.al{margin:6px 0;border-radius:14px;padding:3px 14px;background:light-dark(#fff1cf,#4a3a12);color:var(--ink);border-left:5px solid #e09b12}.al.a0{background:light-dark(#ffdcd6,#57211a);border-color:#d8432f}.al summary{font-size:15px;line-height:1.35;padding:6px 0;font-weight:600}.al summary span{font-weight:400}.al p{white-space:pre-line;font-size:14px;max-width:80ch;margin:0 0 8px}
+#sumD .bw{display:block!important;font-weight:600}#sumD .bw::before{content:none!important}
+#dayN,#best,#scoreN{max-width:none}@media(max-width:900px){#sumD .su{display:block!important}#sumD .su::before{content:none!important}}#rbar{margin:8px 0}#rbar[hidden],.seg[hidden],.chips[hidden]{display:none}#rtime{font-variant-numeric:tabular-nums}
+#lims{gap:8px 16px}#lims label{font-size:14px}
 </style>
 </head>
 <body>
@@ -167,6 +174,7 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 </div>
 <div id="shareBar" role="status"></div>
 <div id="msg" role="status"></div>
+<div id="alerts" role="status"></div>
 <div id="sum" hidden><h2 id="sumT"></h2><span id="sumN" hidden></span><p id="sumP"></p><div id="sumD"></div></div>
 <details data-keep="locs" id="locs"><summary>Your locations<span id="locN"></span></summary><div class="scroll" id="over"></div></details>
 <p class="mute" id="stamp"></p>
@@ -183,10 +191,11 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 <p class="mute" id="none"></p>
 <details id="trackB" data-keep="track" hidden><summary>Who has been most accurate?</summary><p class="mute" id="trackP"></p><div class="scroll" id="track"></div></details></section>
 <section data-sec="map"><h2 id="mapT"></h2>
-<div class="bar"><div class="seg" role="group" aria-label="Day"><button class="btn" id="prev">Previous day</button><button class="btn" id="next">Next day</button></div>
+<div class="bar" id="mbar"><div class="seg" role="group" aria-label="Day"><button class="btn" id="prev">Previous day</button><button class="btn" id="next">Next day</button></div>
 <div class="chips" id="mmods" role="group" aria-label="Model on the map"></div>
 <label>Area <select id="mi"></select></label></div>
 <div id="map"></div>
+<div class="bar" id="rbar" hidden><button class="btn" id="rplay">Pause</button><strong id="rtime"></strong></div>
 <p class="key"><span id="mleg"></span><span id="mnote"></span><span id="mstate" role="status"></span></p></section>
 <section data-sec="days"><h2 id="metT"></h2>
 <div id="chart"></div>
@@ -194,7 +203,8 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 <div class="scroll" id="tab2"></div></section>
 <section id="boat" data-sec="boat"><h2 id="boatT"></h2><p id="boatS" role="status"></p>
 <div id="boatB" hidden><div class="boatTop"><div><p id="best"></p><div class="scroll" id="score"></div>
-<p class="mute">Score out of 10 for a boat under 20 ft, 7 AM to 7 PM. Higher is better.</p></div>
+<p class="mute" id="scoreN"></p>
+<details data-keep="lim"><summary>Your boat and limits</summary><div class="bar" id="lims"></div><p class="mute">Set the most you are comfortable with. A day right at your limit scores about 5. Picking a boat size fills in a starting point, which is a guide and not a safety rating.</p></details></div>
 <div><div id="bmap"></div><p class="mute">Drag a pin to the water you plan to use. <button class="linkb" id="pinreset">Put pins back</button></p></div></div>
 <div class="two" id="zones"></div>
 <details data-keep="wm"><summary id="wmT"></summary><div class="scroll" id="wm"></div></details>
@@ -209,15 +219,17 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 <p>"Average for this week" is what is normal for these dates, not a forecast. It comes from NOAA's 1991 to 2020 records at a nearby station, and is available in the US only.</p>
 <p>The blend is a weighted average of the models switched on, using whichever ones reach that day. Short-range models drop out after a few days, so later days rest on fewer models. Wind direction is averaged as a vector, weighted by speed.</p>
 <p>NWS is the official National Weather Service forecast for the spot, edited by local forecasters. It covers the US for about 7 days, and precipitation amounts for about 3. Its low here is the lowest from midnight to midnight, like the other models, so it can differ from the overnight low on the NWS website. It is part of the blend, but not of the map.</p>
-<p>Past accuracy is checked once a day for the US location you select. It compares what each model forecast 1, 3 and 5 days ahead, over the past 30 days, with the nearest airport-type weather station. Models that missed by less count for more, up to three times as much, on top of the settings you choose. It adjusts temperature, dewpoint and wind. Rain is left alone because a test found no gain, and clouds because they are not measured this way. Gusts and direction, and wind in the boating forecast, use the wind result from land.</p>
+<p>The main forecast leans on whichever models have been most accurate, unless you turn that off under Compare. Past accuracy is checked once a day for each of your US locations. It compares what each model forecast 1, 3 and 5 days ahead, over the past 30 days, with the nearest airport-type weather station. Models that missed by less count for more, up to three times as much, on top of the settings you choose. It adjusts temperature, dewpoint and wind. Rain is left alone because a test found no gain, and clouds because they are not measured this way. Gusts and direction, and wind in the boating forecast, use the wind result from land.</p>
 <p>The map asks every model for a grid of points across the area, and shades smoothly between them. Detail smaller than the gaps between numbers is not shown. Arrows point the way the wind is heading.</p>
 <p>In the boating forecast, wind comes from the weather models above, using your weights, at each pin. Waves are an even average of four wave models. Seas are significant wave height: the average of the highest third of waves, so single waves can be near twice as tall. Swell is the part of the waves that arrived from distant wind. ECMWF gives no separate swell figure here. Water temperature is the surface average from ECMWF and Météo-France, or ECMWF alone in bays and on the Great Lakes. Swell shorter than about 5 seconds is usually leftover local chop, not true ocean swell.</p>
-<p>The boating score covers 7 AM to 7 PM. It starts from whichever is worst that day: wind, gusts, seas or thunderstorm risk. Thunderstorms count when a model or NWS forecasts them: one source holds the score to 5, two or more to 3. It then takes off up to 1.5 points for steep waves close together, up to 2 for rain and up to 2 for a high below 60°F (16°C). The cutoffs are set for a boat under 20 ft. For example, 15 kt wind holds the score to 4 at best, 20 kt gusts or 3 ft (0.9 m) inshore seas to 3, and 3 ft offshore seas to 5. Offshore seas count a little less because the waves are usually longer and smoother. 9 to 10 is great, 7 to 8 good, 5 to 6 fair, 3 to 4 poor and 0 to 2 bad. It does not know about fog, currents, official warnings, your own boat or your experience.</p>
+<p>The boating score covers 7 AM to 7 PM. It starts from whichever is worst that day: wind, gusts, seas or thunderstorm risk. Thunderstorms count when a model or NWS forecasts them: one source holds the score to 5, two or more to 3. It then takes off up to 1.5 points for steep waves close together, up to 2 for rain and up to 2 for a high below 60°F (16°C). It starts out set for a boat under 20 ft: 15 kt wind holds the score to 4 at best, 20 kt gusts or 3 ft (0.9 m) inshore seas to 3, and 3 ft offshore seas to 5. Your own limits, under Boating, stretch or tighten those cutoffs. 9 to 10 is great, 7 to 8 good, 5 to 6 fair, 3 to 4 poor and 0 to 2 bad. It does not know about fog, currents, official warnings or your experience.</p>
+<p>The best time is the highest-scoring stretch of at least 3 hours between sunrise and sunset, using the same score. The card shows it for inshore water. The tide is shown beside it but does not change the score.</p>
+<p>Alerts come from the National Weather Service for the place you picked and for both boating pins, and are checked every 5 minutes while the page is open. Alerts are for the US only. "Measured now" readings come from NOAA buoys and shore stations within 50 nautical miles of each pin (20 for inshore waves), from the past 3 hours. The radar is the NWS mosaic of the past 90 minutes, not a forecast.</p>
 <p>Wave models work in blocks of roughly 5 to 15 miles. They do not capture small bays, inlets, passes or bars, where tide and shallow water can make waves much steeper.</p>
 <p>The Tides tab lists NOAA stations within 5 miles of the place you picked. A few are far up tidal rivers, where the water rises and falls but is fresh. US tides are NOAA's official predictions for the station named, in height above mean lower low water, the zero used on US charts. They allow for the moon and sun but not the weather: strong wind or low pressure can push the water well above or below them. Tides can differ a lot a few miles away or up a river. Outside the US, places within about 10 miles of the sea use a sea level model with an 8 km grid, measured from mean sea level, and are only a rough guide.</p>
 <p>NBM is the US National Weather Service's own blend. It is off by default because it already contains several of these models and would count them twice. HRRR and NBM cover only the US area.</p>
 <p>Wind and gusts are the day's peak. Dewpoint and cloud cover are 24-hour averages. Sun hours are estimated from sunlight strength, so they can look high on days with thin cloud. Chance of precipitation comes from each center's ensemble runs, and is blank where a model has none of its own.</p>
-<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. US tides from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a>. Official forecast from the <a href="https://www.weather.gov/">National Weather Service</a>. Station highs and lows from the <a href="https://www.rcc-acis.org/">Regional Climate Centers</a>, dewpoint and wind from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></details></footer>
+<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. US tides from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a>. Official forecast from the <a href="https://www.weather.gov/">National Weather Service</a>. Station highs and lows from the <a href="https://www.rcc-acis.org/">Regional Climate Centers</a>, buoy readings from the <a href="https://www.ndbc.noaa.gov/">National Data Buoy Center</a>, dewpoint and wind from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></details></footer>
 </main>
 <script>
 {
@@ -256,7 +268,7 @@ let shared=false; // true while showing someone else's setup; nothing is saved t
 const hadOwn=(()=>{try{return!!localStorage.getItem(KEY)}catch{return false}})();
 function packView(){
  const pt=p=>Array.isArray(p)?p:0,o={l:S.locs.map(l=>[l.n,l.r,l.lat,l.lon,pt(S.pins?.[l.id]?.in),pt(S.pins?.[l.id]?.off),S.tide?.[l.id]||0]),
-  i:S.locs.findIndex(l=>l.id===S.sel),w:Object.fromEntries(MODELS.map(m=>[m.id,wt(m)])),u:S.unit,k:S.met,m:S.mm,a:S.mi,t:S.tab,x:adjusts()?1:0};
+  i:S.locs.findIndex(l=>l.id===S.sel),w:Object.fromEntries(MODELS.map(m=>[m.id,wt(m)])),u:S.unit,k:S.met,m:S.mm,a:S.mi,t:S.tab,x:adjusts()?1:0,b:(q=>[q.size,q.wind,q.in,q.off])(limOf(S.lim))};
  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 // Links can be made by anyone, so every value is checked before use.
@@ -269,7 +281,7 @@ function readView(h){
    if(locs.some(l=>l.id===id))continue;
    locs.push({id,n:String(n).slice(0,80),r:String(rg).slice(0,120),lat,lon});if(pt(a))pins[id]={in:pt(a),off:pt(b)};if(/^\w{4,9}$/.test(t))tide[id]=String(t)}
   if(!locs.length)return null;
-  return{auto:o.x!==0,tab:TABS.includes(o.t)?o.t:'day',locs,pins,tide,sel:(locs[o.i]??locs[0]).id,w:Object.fromEntries(MODELS.filter(m=>[0,1,2,3].includes(o.w?.[m.id])).map(m=>[m.id,o.w[m.id]])),
+  return{auto:o.x!==0,lim:Array.isArray(o.b)?{size:o.b[0],wind:o.b[1],in:o.b[2],off:o.b[3]}:null,tab:TABS.includes(o.t)?o.t:'day',locs,pins,tide,sel:(locs[o.i]??locs[0]).id,w:Object.fromEntries(MODELS.filter(m=>[0,1,2,3].includes(o.w?.[m.id])).map(m=>[m.id,o.w[m.id]])),
    unit:o.u==='si'?'si':'us',met:M[o.k]&&!M[o.k].hide&&M[o.k].t!=='dir'?o.k:'hi',mm:GRID_MODELS.some(m=>m.id===o.m)?o.m:'blend',mi:[100,200,400,800].includes(o.a)?o.a:200};
  }catch{return null}
 }
@@ -277,7 +289,7 @@ const viewHash=()=>location.hash.startsWith('#v=')?location.hash.slice(3):'';
 const dropHash=()=>history.replaceState(null,'',location.pathname+location.search);
 if(viewHash()){
  const v=readView(viewHash());
- if(v){Object.assign(S,v,{date:null});shared=hadOwn;if(!hadOwn)dropHash();
+ if(v){Object.assign(S,v,{date:null,autoSet:1});shared=hadOwn;if(!hadOwn)dropHash();
   if(shared)$('shareBar').innerHTML='You are viewing a shared setup. Yours is still saved.<br><button class="linkb" id="mine">Go back to mine</button><button class="linkb" id="keep">Replace mine with this one</button>'}
  else{$('shareBar').textContent='That shared link is incomplete, so your usual view is shown.';dropHash()}
 }
@@ -293,6 +305,7 @@ $('share').onclick=async()=>{
  catch{$('shareBar').innerHTML='Copy this link:<input id="shareUrl" readonly aria-label="Link to this view">';$('shareUrl').value=url;$('shareUrl').select()}
 };
 const save=()=>{if(shared)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+if(!S.autoSet){S.auto=true;S.autoSet=1} // weighting by past accuracy starts on; turning it off afterwards sticks
 const wt=m=>S.w[m.id]??m.w, us=()=>S.unit==='us';
 
 /* ---------- units ---------- */
@@ -397,6 +410,10 @@ const KIND={hi:'hi',lo:'lo',dew:'dew',wind:'wind',gust:'wind',dir:'wind'}; // ra
 const stored=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
 const skill=stored(SK),studying=new Set(),notBefore=new Map();
 const adjusts=()=>S.auto!==false;
+// Boat sizes and the limits each starts from: wind in knots, then inshore and offshore seas in feet.
+const SIZES=[['under 20 ft',14,2.5,3],['20 to 26 ft',18,3,4],['27 to 35 ft',20,4,6],['over 35 ft',25,6,8]];
+const LIMS={wind:[8,10,12,14,16,18,20,25,30],in:[1,1.5,2,2.5,3,4,5,6,8],off:[1,2,3,4,5,6,8,10]};
+const limOf=o=>({size:SIZES[o?.size]?o.size:0,wind:LIMS.wind.includes(o?.wind)?o.wind:14,in:LIMS.in.includes(o?.in)?o.in:2.5,off:LIMS.off.includes(o?.off)?o.off:3});
 function edge(D,id,k,i){
  const g=KIND[k];if(!g||!adjusts())return 1;
  const a=skill[D.L]?.f[id]?.[g];if(!a)return 1;
@@ -409,10 +426,12 @@ function edge(D,id,k,i){
 let stationFree=0;
 const stationTurn=f=>{if(Date.now()<stationFree)return Promise.reject(Error('busy'));stationFree=Date.now()+60e3;return f()};
 const tries=new Map();
+const studyDue=l=>{const D=l&&S.data[l.id];return!!D&&inUS(l.lat,l.lon)&&!studying.has(l.id)&&Date.now()>=(notBefore.get(l.id)||0)&&(skill[l.id]?.day!==dayOf(Date.now(),D.tz)||!!skill[l.id].part)};
+// The open location goes first, then the others one at a time, so every forecast ends up weighted.
+const studyNext=()=>{if(studyDue(cur()))return study(cur());if(!studying.size)study(S.locs.find(studyDue))};
 async function study(l){
- const D=l&&S.data[l.id];
- if(!D||!inUS(l.lat,l.lon)||studying.has(l.id)||Date.now()<(notBefore.get(l.id)||0))return;
- const today=dayOf(Date.now(),D.tz);if(skill[l.id]?.day===today&&!skill[l.id].part)return;
+ if(!studyDue(l))return;
+ const D=S.data[l.id],today=dayOf(Date.now(),D.tz);
  studying.add(l.id);if(l.id===S.sel)draw();
  try{
   const back=n=>new Date(Date.parse(today)-n*24*HR).toISOString().slice(0,10);
@@ -494,14 +513,14 @@ function warn(){
 async function loadAll(force){
  let gone=false;for(const id of[...failed.keys()]){const l=S.locs.find(x=>x.id===id);if(!l||!old(S.data[id])){failed.delete(id);gone=true}}
  if(gone)warn();
- study(cur());
+ studyNext();checkAlerts(cur());
  const need=S.locs.filter(l=>!loading.has(l.id)&&(force===true||old(S.data[l.id])));
  await Promise.all(need.map(async l=>{
   loading.add(l.id);
   if(loading.size===1||!S.data[l.id])draw();
   try{await load(l);failed.delete(l.id)}catch(e){failed.set(l.id,e.message)}
   loading.delete(l.id);
-  warn();draw();if(l.id===S.sel)study(l);
+  warn();draw();if(l.id===S.sel){study(l);checkAlerts(l)}
  }));
 }
 
@@ -539,7 +558,7 @@ function draw(){
  overview();
  const l=cur(),D=l&&S.data[l.id];$('main').hidden=!D;
  if(D){if(!D.time.includes(S.date))S.date=D.time[0];detail(l,D)}
- summary();
+ summary();alertUI();
  if(f)$(f)?.focus({preventScroll:true});
  save();
 }
@@ -591,13 +610,13 @@ function summary(){
   gusty.v('gust')>=30?`Strongest gusts are ${day(gusty)}, near ${fmt('wind',gusty.v('gust'))}.`:''].filter(Boolean).join(' ');
  const boating=cardLine(l,D);
  $('sumD').innerHTML=days.map((x,n)=>{
-  const{g,v}=x,notes=[];
+  const{g,v}=x,notes=dayAlerts(l,D,x.d),sun=sunTimes(l,x.d,D.tz);
   if(x.p>=20&&storms(D,from+n))notes.push('Thunderstorms possible');
   if(g.hi.max-g.hi.min>=12)notes.push(`Less certain: high could be ${fmt('temp',g.hi.min,false)} to ${fmt('temp',g.hi.max)}`);
   const low=t=>t[0].toUpperCase()+t.slice(1),lines=[`${sky(v('cloud'))}, dewpoint ${fmt('temp',v('dew'))}`,
    x.wet?`${low(x.wet)}, ${fmt('pct',x.p)}${amt(x)?', '+amt(x):''}`:'Dry',
    `${fmt('dir',v('dir'))} ${fmt('wind',v('wind'))}${v('gust')>=20?', gusts '+fmt('wind',v('gust'),false):''}`];
-  return `<button id="s${n}" data-date="${x.d}"${x.d===S.date?' aria-current="date"':''}><span class="top"><b>${x.name}</b>${icon(v('cloud'),v('pop'),v('rain'),v('snow'))}<span class="t"><span class="hi">${fmt('temp',v('hi'))}</span> <span class="lo">${fmt('temp',v('lo'))}</span></span></span>${[...lines,...notes].map((t,q)=>`<span class="ln${q>2?' nt':''}">${t}</span>`).join('')}${boating(x.d)}</button>`}).join('');
+  return `<button id="s${n}" data-date="${x.d}"${x.d===S.date?' aria-current="date"':''}><span class="top"><b>${x.name}</b>${icon(v('cloud'),v('pop'),v('rain'),v('snow'))}<span class="t"><span class="hi">${fmt('temp',v('hi'))}</span> <span class="lo">${fmt('temp',v('lo'))}</span></span></span>${[...lines,...notes].map((t,q)=>`<span class="ln${q>2?' nt':''}">${t}</span>`).join('')}${sun?`<span class="ln su">Sunrise ${clock(sun[0],D.tz).replace(' AM','')}, sunset ${clock(sun[1],D.tz)}</span>`:''}${boating(x.d)}</button>`}).join('');
 }
 function overview(){
  const el=$('over'),x=el.scrollLeft;
@@ -629,7 +648,7 @@ function detail(l,D){
  const i=D.time.indexOf(S.date),B=Object.fromEntries(METRICS.map(m=>[m.k,blend(D,m.k,i)]));
  const long=dfmt(S.date,{weekday:'long',month:'long',day:'numeric'});
  $('dayT').textContent=`${l.n}, ${long}`;
- $('dayN').textContent=B.hi.n?`Our best estimate, combined from ${B.hi.n} forecast${B.hi.n>1?'s':''}`:'No model in the blend reaches this day. Turn one on under Compare.';
+ $('dayN').textContent=B.hi.n?`Our best estimate, combined from ${B.hi.n} forecast${B.hi.n>1?'s':''}${adjusts()&&skill[l.id]?', weighted toward the most accurate':''}`:'No model in the blend reaches this day. Turn one on under Compare.';
  const box=(t,big,...s)=>`<div>${t}<b>${big}</b>${s.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div>`;
  $('read').innerHTML=
   box('High',`<span style="all:unset;color:var(--hot)">${fmt('temp',B.hi.v)}</span>`,rng('temp',B.hi))+
@@ -647,7 +666,8 @@ function detail(l,D){
  track(l,D,cols,i);
  const m=M[S.met];
  $('metT').textContent=`${m.n} over the next ${D.time.length} days, ${l.n}`;
- $('chips').innerHTML=SHOWN.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met}">${q.n}</button>`).join('');
+ const rd=S.tab==='map'&&!!REGION(l),on=rd&&S.radar;
+ $('chips').innerHTML=(rd?`<button class="btn" id="m-radar" data-radar="1" aria-pressed="${!!on}">Rain radar</button>`:'')+SHOWN.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met&&!on}">${q.n}</button>`).join('');
  put('tab2',`<table>${head('Day',false)}<tbody>${D.time.map((d,j)=>row(m,j,dfmt(d,{weekday:'short',month:'short',day:'numeric'}),d===S.date?'pick':'',DIRK[m.k])).join('')}</tbody></table>`);
  if(S.tab==='days')chart(D);
 }
@@ -748,6 +768,8 @@ function mapUI(l,D){
  $('prev').disabled=i<=0;$('next').disabled=i>=D.time.length-1;
  $('mi').innerHTML=AREAS.map(a=>`<option value="${a}"${a===S.mi?' selected':''}>${us()?a+' mi':Math.round(a*1.609/10)*10+' km'} wide</option>`).join('');
  $('mmods').innerHTML=[{id:'blend',n:'Blend'},...GRID_MODELS.filter(o=>D.m[o.id])].map(o=>`<button class="btn" id="mm-${o.id}" data-mm="${o.id}" aria-pressed="${o.id===S.mm}"${o.id==='blend'||has(o.id)?'':' disabled title="No '+m.n+' from this model for this day"'}>${o.n}</button>`).join('');
+ const R=S.radar&&!!REGION(l);if(R)$('mapT').textContent=`Rain radar near ${l.n}`;
+ $('mbar').querySelector('.seg').hidden=$('mmods').hidden=R;$('rbar').hidden=!R;
  drawMap(l,D);
 }
 async function drawMap(l,D){
@@ -759,11 +781,17 @@ async function drawMap(l,D){
   if(map)return redraw();
   map=newMap(el,{zoomControl:false});
   map.setView([l.lat,l.lon],7);tiles();pts=L.layerGroup().addTo(map);
+  map.on('moveend',()=>{clearTimeout(radarMove);if(S.radar)radarMove=setTimeout(redraw,400)});
   return redraw();
  }
  const k=S.met,A=area(l),place=[l.id,S.mi,el.clientWidth].join('|');
  map.invalidateSize(); // it may have been hidden behind another tab
  if(map.place!==place){map.place=place;map.fitBounds(A.b,{animate:false,padding:[0,0]})}
+ if(S.radar&&REGION(l)){
+  lastKey='';wipe();L.marker([l.lat,l.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',iconSize:[52,52]})}).addTo(pts);
+  $('mleg').innerHTML='Light<i id="ramp" style="background:linear-gradient(90deg,#04e9e7,#0300f4,#02fd02,#008e00,#fdf802,#fd9500,#fd0000,#bc0000)"></i>Heavy';
+  $('mnote').textContent=`National Weather Service radar, past 90 minutes. The ring marks ${l.n}.`;return radar(l)}
+ radarOff();
  const key=[l.id,S.mi,A.nx,A.ny,k].join('|');lastKey=key;
  let G=grids.get(key)??store.get('map|'+key);
  if(!G||Date.now()-G.at>STALE){
@@ -780,6 +808,37 @@ async function drawMap(l,D){
   return redraw(); // day, model or units may have changed while loading
  }
  $('mstate').textContent='';paint(G.A,D,G,k);
+}
+// Rain radar: the National Weather Service mosaic for each part of the country, about the past 90 minutes.
+const REGION=l=>!inUS(l.lat,l.lon)?null:l.lon>0?'guam':l.lat>50?'alaska':l.lon<-140?'hawaii':l.lat<21&&l.lon>-72?'carib':'conus';
+let radarKey='',radarF=[],radarT,radarI=0,radarOn=!matchMedia('(prefers-reduced-motion: reduce)').matches,radarMove;
+function radarOff(){clearTimeout(radarT);for(const f of radarF)f.o.remove();radarF=[];radarKey=''}
+function radarStep(){
+ clearTimeout(radarT);const ready=radarF.filter(f=>f.ok);if(!ready.length)return;
+ if(!ready[radarI])radarI=ready.length-1;
+ const f=ready[radarI];for(const q of radarF)q.o.setOpacity(q===f?.85:0);
+ const D=S.data[S.sel];$('rtime').textContent=clock(f.t,D.tz)+(f===radarF.at(-1)?' (latest)':'');
+ $('rplay').textContent=radarOn?'Pause':'Play';
+ if(radarOn&&S.tab==='map'&&S.radar)radarT=setTimeout(()=>{radarI=(radarI+1)%ready.length;radarStep()},f===ready.at(-1)?1800:450);
+}
+$('rplay').onclick=()=>{radarOn=!radarOn;if(!radarOn)radarI=radarF.filter(f=>f.ok).length-1;radarStep()};
+async function radar(l){
+ const g=REGION(l),u=`https://opengeo.ncep.noaa.gov/geoserver/${g}/${g}_bref_qcd/ows?service=WMS&`;
+ const b=map.getBounds(),A=L.CRS.EPSG3857.project(b.getSouthWest()),B=L.CRS.EPSG3857.project(b.getNorthEast()),box=[A.x,A.y,B.x,B.y].map(Math.round).join();
+ const key=[g,box,Math.floor(Date.now()/3e5)].join('|');if(key===radarKey)return radarStep();
+ radarKey=key;$('mstate').textContent='Loading radar…';
+ try{
+  const x=await(await fetch(u+'version=1.3.0&request=GetCapabilities',{signal:AbortSignal.timeout(20e3)})).text(),all=(x.match(/<Dimension name="time"[^>]*>([^<]+)</)?.[1]||'').split(',').map(t=>Date.parse(t.trim())).filter(t=>t);
+  if(radarKey!==key)return;
+  const end=all.at(-1);if(!end||Date.now()-end>2*HR)throw Error('no recent radar');
+  const want=[...Array(9).keys()].map(i=>end-(8-i)*6e5*1.125),T=[...new Set(want.map(w=>all.reduce((a,t)=>Math.abs(t-w)<Math.abs(a-w)?t:a)))];
+  const z=map.getSize(),k=Math.min(1.5,devicePixelRatio||1),old=radarF;clearTimeout(radarT);radarI=1e9;
+  radarF=T.map(t=>{const f={t,ok:false};
+   f.o=L.imageOverlay(u+new URLSearchParams({version:'1.1.1',request:'GetMap',layers:g+'_bref_qcd',styles:'',format:'image/png',transparent:'true',srs:'EPSG:3857',width:Math.round(z.x*k),height:Math.round(z.y*k),bbox:box,time:new Date(t).toISOString()}),b,{opacity:0,interactive:false,alt:''});
+   f.o.on('load',()=>{f.ok=true;if(!radarF.includes(f))return;$('mstate').textContent='';for(const q of old)q.o.remove();if(radarF.at(-1)===f||radarF.filter(q=>q.ok).length===1){radarI=1e9;radarStep()}});
+   f.o.on('error',()=>{if(radarF.includes(f)&&radarF.at(-1)===f&&!radarF.some(q=>q.ok))$('mstate').textContent='The radar picture did not load. Select Refresh to try again.'});
+   f.o.addTo(map);return f});
+ }catch{if(radarKey===key){radarKey='';$('mstate').textContent='The radar is not available right now. Select Refresh to try again.'}}
 }
 const redraw=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='map'&&D?.time.includes(S.date))drawMap(l,D)};
 function wipe(){shade?.remove();shade=null;pts?.clearLayers()}
@@ -817,6 +876,94 @@ function paint(A,D,G,k){
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){seen=true;o.disconnect();redraw()}},{rootMargin:'150px'}).observe($('map'));
 let mapT;const mo=new ResizeObserver(()=>{clearTimeout(mapT);mapT=setTimeout(redraw,250)});mo.observe($('map'));
 
+
+/* ---------- sunrise and sunset, worked out here ---------- */
+function sunTimes(l,d,tz){
+ const R=Math.PI/180,noon=at(d,12,tz),n=Math.round(noon/864e5+2440587.5-2451545+l.lon/360),J=2451545+n-l.lon/360;
+ const m=(357.5291+.98560028*(J-2451545))%360*R,c=1.9148*Math.sin(m)+.02*Math.sin(2*m)+.0003*Math.sin(3*m),k=(m/R+c+282.9372)%360*R;
+ const mid=J+.0053*Math.sin(m)-.0069*Math.sin(2*k),dec=Math.asin(Math.sin(k)*Math.sin(23.4397*R));
+ const x=(Math.sin(-.833*R)-Math.sin(l.lat*R)*Math.sin(dec))/(Math.cos(l.lat*R)*Math.cos(dec));if(Math.abs(x)>1)return null; // no sunrise or no sunset that day
+ const w=Math.acos(x)/R/360,ms=j=>(j-2440587.5)*864e5;return[ms(mid-w),ms(mid+w)];
+}
+
+/* ---------- National Weather Service alerts ---------- */
+const alerts=new Map(),alertWait=new Set();
+async function checkAlerts(l,force){
+ if(!l)return;
+ const P=S.pins[l.id],key=boatId(l),had=alerts.get(l.id);
+ if(!inUS(l.lat,l.lon)||alertWait.has(key)||(!force&&had?.key===key&&Date.now()-had.at<4*6e4))return alertUI();
+ alertWait.add(key);
+ const spots=[[l.n,[l.lat,l.lon]],...ZONES.filter(([z])=>P?.[z]).map(([z,n])=>[n.toLowerCase()+' waters',P[z]])];
+ const got=await Promise.all(spots.map(([w,p])=>nwsGet(`${NWS}alerts/active?point=${+p[0].toFixed(4)},${+p[1].toFixed(4)}`).then(j=>j.features||[],e=>/error 40/.test(e.message)?[]:null)));
+ alertWait.delete(key);
+ const by=new Map();
+ got.forEach((fs,i)=>{for(const f of fs||[]){const q=f.properties||{};if(q.status!=='Actual'||q.messageType==='Cancel'||!q.event)continue;
+  const from=Date.parse(q.onset||q.effective)||0,to=Date.parse(q.ends||q.expires)||0,k=[q.event,from,to].join('|'),txt=[q.description,q.instruction].filter(Boolean).join('\n\n').slice(0,6000); // one row for the same alert in neighboring waters
+  const x=by.get(k)??{ev:String(q.event),from,to,txt:[],where:[]};if(!x.txt.includes(txt))x.txt.push(txt);x.where.push(spots[i][0]);by.set(k,x)}});
+ const bad=got.some(x=>!x);let list=[...by.values()];
+ if(bad&&had)for(const x of had.list)if(!list.some(y=>y.ev===x.ev&&y.to===x.to))list.push(x); // a failed check never hides an alert that was showing
+ alerts.set(l.id,{key,at:bad?0:Date.now(),bad,list});
+ if(l.id===S.sel)draw();
+}
+const alertRank=x=>/warning/i.test(x.ev)?0:/advisory/i.test(x.ev)?1:/watch/i.test(x.ev)?2:3;
+const live=l=>(alerts.get(l?.id)?.list||[]).filter(x=>x.to>Date.now()).sort((a,b)=>alertRank(a)-alertRank(b)||a.from-b.from);
+function alertUI(){
+ const l=cur(),D=l&&S.data[l.id],A=l&&alerts.get(l.id);let h='';
+ if(D&&A){
+  const now=Date.now(),day=t=>dayOf(t,D.tz)===dayOf(now,D.tz)?clock(t,D.tz):dfmt(dayOf(t,D.tz),{weekday:'short'})+' '+clock(t,D.tz);
+  h=live(l).map(x=>`<details class="al a${alertRank(x)}"><summary><b>${esc(x.ev)}</b> ${x.from>now?`${esc(day(x.from))} to ${esc(day(x.to))}`:`until ${esc(day(x.to))}`} <span>· ${esc([...new Set(x.where)].join(', '))}</span></summary><p>${esc(x.txt.join('\n\n'))}</p></details>`).join('')
+   +(A.bad?'<p class="mute">Weather alerts could not be fully checked just now. See <a href="https://www.weather.gov/">weather.gov</a>.</p>':'');
+ }
+ if($('alerts').dataset.h!==h){$('alerts').dataset.h=h;$('alerts').innerHTML=h}
+}
+// Alerts in force at some point on a day, for that day's card.
+const dayAlerts=(l,D,d)=>{const a=at(d,0,D.tz),b=at(nextDay(d),0,D.tz);return[...new Set(live(l).filter(x=>x.from<b&&x.to>a&&alertRank(x)<3).map(x=>x.ev))]};
+
+/* ---------- buoys and shore stations ---------- */
+// NOAA shares these readings as a small script. It runs in a sealed frame that cannot see this page
+// or anything saved here, and only plain rows of values come back.
+const buoys=new Map(),buoyWait=new Map();
+function sealed(url){
+ return new Promise((ok,no)=>{
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.hidden=true;f.title='Buoy readings';
+  const end=(fn,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();fn(v)};
+  const on=e=>{if(e.source!==f.contentWindow)return;Array.isArray(e.data)?end(ok,e.data):end(no,Error('no readings'))};
+  const t=setTimeout(()=>end(no,Error('slow')),25e3);addEventListener('message',on);
+  f.srcdoc=`<script>function got(j){parent.postMessage(j.table.rows,'*')}<\/script><script src="${esc(url)}" onerror="parent.postMessage(0,'*')"><\/script>`;
+  document.body.append(f);
+ });
+}
+function buoyGet(P){
+ const pins=ZONES.map(([z])=>P[z]).filter(Boolean),k=JSON.stringify(pins),had=buoys.get(k);
+ if(had&&Date.now()-had.at<10*6e4)return Promise.resolve(had);
+ if(!buoyWait.has(k)){
+  const la=pins.map(p=>p[0]),lo=pins.map(p=>p[1]),y=50/60,x=y/Math.max(.2,Math.cos(la[0]*Math.PI/180)),n=v=>v.toFixed(2);
+  const url='https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.json?station%2Clongitude%2Clatitude%2Ctime%2CWD%2CWSPD%2CGST%2CWVHT%2CDPD%2CWTMP%2Cstation_name'
+   +`&latitude%3E=${n(Math.min(...la)-y)}&latitude%3C=${n(Math.max(...la)+y)}&longitude%3E=${n(Math.min(...lo)-x)}&longitude%3C=${n(Math.max(...lo)+x)}&time%3E=now-3hours&.jsonp=got`;
+  const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+  buoyWait.set(k,sealed(url).then(a=>a.slice(0,5000).filter(Array.isArray).map(q=>({id:String(q[0]).slice(0,12),at:[+q[2],+q[1]],t:Date.parse(q[3]),dir:num(q[4]),wind:num(q[5]),gust:num(q[6]),h:num(q[7]),p:num(q[8]),w:num(q[9]),n:String(q[10]??'').replace(/^\d{7}\s*-\s*/,'').split(/\s+-\s+/)[0].replace(/\s*,/g,',').trim().slice(0,60).replace(/^[^a-z]+$/,t=>t.replace(/([A-Z])([A-Z]{2,})/g,(m,a,b)=>a+b.toLowerCase()))})).filter(q=>q.t>Date.now()-4*HR&&isFinite(q.at[0]+q.at[1])))
+   .then(rows=>{ // names are sometimes left out, so the ones already seen are kept
+    const N=stored('wx-buoys-v1');for(const q of rows)if(q.n)N[q.id]=q.n;for(const q of rows)q.n||=N[q.id]||'NOAA station '+q.id;
+    try{localStorage.setItem('wx-buoys-v1',JSON.stringify(N))}catch{}
+    const o={at:Date.now(),rows};buoys.set(k,o);return o},()=>{const o={at:Date.now()-8*6e4,rows:null};buoys.set(k,o);return o}).finally(()=>buoyWait.delete(k)));
+ }
+ return buoyWait.get(k);
+}
+async function buoyUI(l,P,G,D){
+ if(!inUS(l.lat,l.lon)||S.tab!=='boat')return;
+ const B=await buoyGet(P);
+ if(cur()!==l||S.pins[l.id]!==P)return;
+ for(const[z]of ZONES){
+  const e=$('live-'+z);if(!e||!P[z]||!G[z])continue;
+  // Each reading comes from the closest station that has it, at its latest report.
+  const near=k=>(B.rows||[]).filter(q=>q[k]!=null).map(q=>({...q,far:nm(P[z],q.at)})).filter(q=>q.far<=(k==='h'&&z==='in'?20:50)).sort((a,b)=>a.far-b.far||b.t-a.t)[0];
+  const w=near('wind'),h=near('h'),t=near('w'),at1=q=>`at ${esc(q.n||q.id)} (${miles(q.far)} away, ${clock(q.t,D.tz)})`,cap=x=>x[0].toUpperCase()+x.slice(1);
+  const bits=[w&&`${w.dir==null||!w.wind?'':fmt('dir',w.dir)+' '}wind ${kt(w.wind*1.94384)}${w.gust?', gusts '+kt(w.gust*1.94384):''} ${at1(w)}`,h&&`seas ${ft(h.h*3.28084)}${h.p?', '+sec(h.p)+' apart':''} ${at1(h)}`,t&&`water ${fmt('temp',t.w*1.8+32)} ${at1(t)}`].filter(Boolean);
+  const day=dayOf(Date.now(),D.tz),hr=Math.floor(hourOf(Date.now(),D.tz)),f=boatDay(G[z],day).hrs.find(x=>+x.t.slice(11,13)===hr);
+  e.innerHTML=bits.length?`<strong>Measured now:</strong> ${bits.map(cap).join('. ')}.${f&&f.wind!=null&&(w||h)?` <span class="mute">The forecast for this hour is ${fmt('dir',f.dir)} ${kt(f.wind)}${f.h==null?'':' and '+ft(f.h)+' seas'}.</span>`:''}`
+   :`<span class="mute">${B.rows?'No buoy or shore station within 50 nautical miles has reported in the past 3 hours.':'Live buoy readings are not available right now.'}</span>`;
+ }
+}
 
 /* ---------- boating ---------- */
 const SEA='https://marine-api.open-meteo.com/v1/marine?';
@@ -910,12 +1057,14 @@ const line=(T,x)=>{if(x<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(x<
 const RATE={ // for a boat under 20 ft
  wind:[[5,10],[8,9],[10,8],[12,6.5],[15,4],[20,1],[25,0]],gust:[[8,10],[12,8.5],[15,6.5],[20,3],[25,1],[30,0]],
  in:[[.5,10],[1,9],[1.5,7.5],[2,6],[3,3],[4,1],[5,0]],off:[[1,10],[2,8],[3,5],[4,2.5],[5,1],[6,0]]};
-function rate(z,Z,D,d){
- const H=boatDay(Z,d).hrs.filter(h=>{const t=+h.t.slice(11,13);return t>=7&&t<=19}),w=peak(H,'wind'),g=peak(H,'gust'),s=peak(H,'h');
+const dayHrs=(Z,d,a=7,b=19)=>boatDay(Z,d).hrs.filter(h=>{const t=+h.t.slice(11,13);return t>=a&&t<=b});
+function rate(z,Z,D,d,H=dayHrs(Z,d)){
+ const lim=limOf(S.lim),wx=14/lim.wind,sx=z==='in'?2.5/lim.in:3/lim.off; // your limits stretch or squeeze the lists above
+ const w=peak(H,'wind'),g=peak(H,'gust'),s=peak(H,'h');
  if(!w||!s||H.some(h=>h.wind==null||h.h==null))return null; // part of a day would flatter it
  const i=D.time.indexOf(d),pop=peak(H,'pop')?.pop??0,storm=storms(D,i),hi=blend(D,'hi',i).v;
- const F=[[line(RATE.wind,w.wind),`wind to ${kt(w.wind)}`],[line(RATE[z],s.h),`seas to ${ft(s.h)}`]];
- if(g)F.push([line(RATE.gust,g.gust),`gusts to ${kt(g.gust)}`]);
+ const F=[[line(RATE.wind,w.wind*wx),`wind to ${kt(w.wind)}`],[line(RATE[z],s.h*sx),`seas to ${ft(s.h)}`]];
+ if(g)F.push([line(RATE.gust,g.gust*wx),`gusts to ${kt(g.gust)}`]);
  if(pop>=20&&storm)F.push([storm>1?3:5,'a thunderstorm risk']);
  const less=[[s.h>=1&&s.p?1.5*Math.min(1,Math.max(0,(2*s.h-s.p)/s.h)):0,'waves close together'],
   [2*Math.max(0,(pop-20)/80),`a ${fmt('pct',pop)} chance of rain`],[hi==null?0:2*Math.min(1,Math.max(0,(60-hi)/25)),`a high of only ${fmt('temp',hi)}`]];
@@ -944,7 +1093,7 @@ async function cardBoat(l,D){ // finds the water first if needed, then gets the 
  cardWait.set(l.id,Date.now()+6e4);let ok=false;
  try{if(!S.pins[l.id])await boatLoad(l,D);if(!S.pins[l.id].none)await boatLoad(l,D);ok=true;save()}
  catch{setTimeout(()=>{if(l.id===S.sel&&!document.hidden)draw()},61e3)}
- if(ok)cardWait.delete(l.id);
+ if(ok){cardWait.delete(l.id);checkAlerts(l)}
  if(l.id===S.sel)draw();
 }
 // The boating line for each day's card; nothing where there is no sea or big lake.
@@ -954,8 +1103,24 @@ function cardLine(l,D){
  if(!G||Date.now()-G.at>STALE)cardBoat(l,D);
  if(!G)return()=>`<span class="ln bt">Boating ${cardWait.has(l.id)&&!boatWait.size?'score not available':'score loading…'}</span>`;
  return d=>{const q=ZONES.flatMap(([z,n])=>{const x=G[z]&&rate(z,G[z],D,d);return x?[`<span class="sc" style="--sc:${x.col}" title="${n}: ${x.v} out of 10, ${x.word}">${n} ${x.v}</span>`]:[]});
-  return q.length?`<span class="ln bt">Boating${q.join('')}</span>`:''};
+  const z=ZONES.map(x=>x[0]).find(z=>G[z]),b=q.length&&z?bestSay(bestTime(z,G[z],D,d,l)):'';
+  return q.length?`<span class="ln bt">Boating${q.join('')}</span>${b?`<span class="ln bw">${b}</span>`:''}`:''};
 }
+// Best stretch of at least 3 daylight hours for one zone on one day.
+const hourOf=(t,tz)=>{const p=Object.fromEntries(zone(tz,{hourCycle:'h23',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return p.hour+p.minute/60};
+const hl=h=>h%24===0?'midnight':h===12?'noon':(h+11)%12+1+(h<12?' AM':' PM');
+function bestTime(z,Z,D,d,l){
+ const s=sunTimes(l,d,D.tz);let a0=s?Math.ceil(hourOf(s[0],D.tz)):7,b0=s?Math.floor(hourOf(s[1],D.tz)):19;
+ if(b0<a0)b0=23;
+ if(d===dayOf(Date.now(),D.tz))a0=Math.max(a0,Math.ceil(hourOf(Date.now(),D.tz)));
+ if(b0-a0<3)return null;
+ const H=dayHrs(Z,d,a0,b0);if(H.length<b0-a0+1)return null;
+ let top=null;
+ for(let a=0;a<H.length-3;a++)for(let b=a+3;b<H.length;b++){
+  const q=rate(z,Z,D,d,H.slice(a,b+1));if(q&&(!top||q.v>top.v||q.v===top.v&&b-a>top.n))top={v:q.v,word:q.word,col:q.col,n:b-a,a:a0+a,b:a0+b,all:b-a===H.length-1}}
+ return top;
+}
+const bestSay=t=>!t?'':t.v<5?'No good time to go out':t.all?`Best time: any daylight (${t.v})`:`Best time: ${hl(t.a)} to ${hl(t.b)} (${t.v})`;
 const boatRe=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='boat'&&D?.time.includes(S.date))boatUI(l,D)};
 async function boatUI(l,D){
  $('boatT').textContent=`Boating near ${l.n}`;
@@ -979,6 +1144,11 @@ async function boatUI(l,D){
  const th=f=>`<thead><tr><th class="name">${f}</th><th>Wind</th><th>Gusts</th><th>Seas</th><th>Period</th><th>Swell</th><th>Water</th></tr></thead>`;
  const R=Object.fromEntries(Z.map(([z])=>[z,Object.fromEntries(D.time.map(d=>[d,rate(z,G[z],D,d)]))]));
  $('score').innerHTML=`<table><thead><tr><th class="name"></th>${D.time.map(d=>`<th>${dfmt(d,{weekday:'short'})}<small>${dfmt(d,{month:'short',day:'numeric'})}</small></th>`).join('')}</tr></thead><tbody>${Z.map(([z,n])=>`<tr><th class="name">${n}</th>${D.time.map(d=>{const q=R[z][d];return q?`<td><button id="q${z}-${d}" data-date="${d}" aria-pressed="${d===S.date}" style="--sc:${q.col}"><b>${q.v}</b><small>${q.word}</small></button></td>`:'<td>–</td>'}).join('')}</tr>`).join('')}</tbody></table>`;
+ const lim=limOf(S.lim),pickOf=(k,t,f,o)=>`<label>${t} <select data-lim="${k}">${o.map((v,i)=>`<option value="${k==='size'?i:v}"${(k==='size'?i:v)===lim[k]?' selected':''}>${f(v)}</option>`).join('')}</select></label>`;
+ if(!$('lims').contains(document.activeElement)||$('lims').dataset.u!==S.unit||$('lims').dataset.v!==JSON.stringify(lim)){const f=document.activeElement?.dataset?.lim;$('lims').dataset.u=S.unit;$('lims').dataset.v=JSON.stringify(lim);
+  $('lims').innerHTML=pickOf('size','Boat',v=>v[0],SIZES)+pickOf('wind','Wind up to',v=>v+' kt',LIMS.wind)+pickOf('in','Inshore seas up to',v=>ft(v),LIMS.in)+pickOf('off','Offshore seas up to',v=>ft(v),LIMS.off);
+  if(f)$('lims').querySelector(`[data-lim="${f}"]`)?.focus({preventScroll:true})}
+ $('scoreN').textContent=`Score out of 10 for a boat ${SIZES[lim.size][0]}, 7 AM to 7 PM, with your limits: ${lim.wind} kt wind, ${ft(lim.in)} seas inshore, ${ft(lim.off)} offshore.`;
  const today=dayOf(Date.now(),D.tz);
  $('best').textContent=Z.map(([z,n])=>{const T=D.time.filter(d=>d>=today&&R[z][d]);if(!T.length)return'';
   const b=T.reduce((a,d)=>R[z][d].v>R[z][a].v?d:a);return `${R[z][b].v>=5?'Best':'Least bad'} ${n.toLowerCase()} day: ${dfmt(b,{weekday:'long',month:'short',day:'numeric'})}, ${R[z][b].v} out of 10.`}).filter(Boolean).join(' ');
@@ -987,6 +1157,8 @@ async function boatUI(l,D){
   return `<div><h3>${n}</h3><p class="mute">${Math.abs(p[0]).toFixed(2)}°${p[0]<0?'S':'N'}, ${Math.abs(p[1]).toFixed(2)}°${p[1]<0?'W':'E'}: ${Math.round(nm(c,p))} nautical miles ${fmt('dir',bearing(c,p))} of ${esc(l.n)}</p>
   <p>${q?`<span class="sc" style="--sc:${q.col}">${q.v} out of 10: ${q.word}</span> ${q.why}`:'No boating score: the wind or wave forecast does not cover this whole day.'}</p>
   <p class="say"><strong>${dfmt(S.date,{weekday:'long'})}:</strong> ${say(B)}</p>
+  ${(()=>{const t=bestTime(z,G[z],D,S.date,l);return t?`<p class="say"><strong>${t.v<5?'No good time to go out.':t.all?'Best time: any daylight hours,':`Best time: ${hl(t.a)} to ${hl(t.b)},`}</strong> ${t.v<5?t.v<3?'':`The best stretch, ${hl(t.a)} to ${hl(t.b)}, scores only ${t.v} out of 10.`:`${t.v} out of 10.`} ${z==='in'&&t.v>=3?tideSay(l,D,t):''}</p>`:''})()}
+  <p class="say" id="live-${z}"></p>
   <h4>Each day at its peak</h4><div class="scroll"><table>${th('Day')}<tbody>${D.time.map(d=>{const b=boatDay(G[z],d);return `<tr class="${d===S.date?'pick':''}"><th class="name"><button class="linkb" id="b${z}-${d}" data-date="${d}">${dfmt(d,{weekday:'short',month:'short',day:'numeric'})}</button></th>${cells(b.wind,b.gust,b.sea,b.swell,b.sst)}</tr>`}).join('')}</tbody></table></div>
   <details data-keep="hours"${S.open?.hours?' open':''}><summary>${day}, hour by hour</summary><div class="scroll"><table>${th('Time')}<tbody>${B.hrs.filter((h,i)=>i%3===0).map(h=>`<tr><th class="name">${(+h.t.slice(11,13)+11)%12+1} ${+h.t.slice(11,13)<12?'AM':'PM'}</th>${cells(h,h,h,h,h.sst)}</tr>`).join('')}</tbody></table></div></details></div>`}).join('');
  // wave models side by side
@@ -997,7 +1169,7 @@ async function boatUI(l,D){
  $('wm').innerHTML=`<table><thead><tr><th class="name">Peak for the day</th><th class="b">Blend</th>${ids.map(o=>`<th>${o.n}</th>`).join('')}</tr></thead><tbody>${Z.flatMap(([z,n])=>{
   const t=[top(z,Object.values(G[z].waves)),...ids.map(o=>G[z].waves[o.id]?top(z,[G[z].waves[o.id]]):null)];
   return[['seas',x=>ft(x?.s?.h)],['period',x=>sec(x?.s?.p)],['swell',x=>x?.q?swell(x.q):'–']].map(([k,f])=>`<tr><th class="name">${n} ${k}</th>${t.map((x,i)=>`<td${i?'':' class="b"'}>${f(x)}</td>`).join('')}</tr>`).concat(`<tr><th class="name">${n} water</th><td class="b">${water(z,G[z].sst)}</td>${ids.map(o=>`<td>${water(z,G[z].by[o.id])}</td>`).join('')}</tr>`)}).join('')}</tbody></table>`;
- pinMap(l,P);
+ pinMap(l,P);buoyUI(l,P,G,D);
 }
 async function pinMap(l,P){
  try{await loadLibs()}catch{return void($('bmap').innerHTML='<p style="padding:20px">The map could not load. Check your connection, then select Refresh.</p>')}
@@ -1082,13 +1254,11 @@ async function findSea(l){
  return v&&nm(c,v)<=GRID?v:0;
 }
 const miles=x=>{const v=us()?x*1.15078:x*1.852;return(v<10?v.toFixed(1):Math.round(v))+(us()?' mi':' km')};
-const tideRe=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='tide'&&D?.time.includes(S.date))tideUI(l,D)};
-async function tideUI(l,D){
- $('tideT').textContent=`Tides near ${l.n}`;
- const note=t=>{$('tideS').textContent=t;$('tideB').hidden=!!t},c=[l.lat,l.lon],key=tideKey=[l.id,S.tide[l.id]||'',D.time[0]].join('|');
- let G=tides.get(key)??store.get('tide2|'+key);
- if(!G||Date.now()-G.at>STALE){
-  note('Loading tides…');
+const tideId=(l,D)=>[l.id,S.tide[l.id]||'',D.time[0]].join('|');
+const tideHave=k=>{let G=tides.get(k);if(!G&&(G=store.get('tide2|'+k)))tides.set(k,G);return G};
+const tideTry=new Map();
+function tideLoad(l,D,key){
+ const c=[l.lat,l.lon];
   if(!tideWait.has(key))tideWait.set(key,(async()=>{
    const from=new Date(Date.parse(D.time[0])-24*HR).toISOString().slice(0,10);
    const near=(await loadStations()).map(s=>[nm(c,[s[2],s[3]]),s]).filter(x=>x[0]<=FAR).sort((a,b)=>a[0]-b[0]);
@@ -1104,7 +1274,28 @@ async function tideUI(l,D){
    }
    tides.set(key,g);store.put('tide2|'+key,g);
   })().finally(()=>tideWait.delete(key)));
-  try{await tideWait.get(key)}catch(e){
+ return tideWait.get(key);
+}
+// What the tide does during the best time to go out.
+function tideSay(l,D,t){
+ const k=tideId(l,D),G=tideHave(k);
+ if(!G||Date.now()-G.at>STALE){
+  if(Date.now()>(tideTry.get(k)||0)){tideTry.set(k,Date.now()+6e4);tideLoad(l,D,k).then(()=>{tideTry.delete(k);save();boatRe()},()=>{})}
+  if(!G)return'';
+ }
+ if(G.none||!G.pts?.length)return'';
+ const a=at(S.date,t.a,D.tz),b=at(S.date,t.b,D.tz),E=G.ext.filter(e=>e[0]>=a&&e[0]<=b),nx=G.ext.find(e=>e[0]>a);if(!nx)return'';
+ const say=e=>`${e[2]==='H'?'high':'low'} tide ${clock(e[0],D.tz)}`;
+ return E.length?`Tides then: ${E.map(say).join(', ')}.`:`The tide is ${nx[2]==='H'?'rising':'falling'} then, to ${say(nx)}.`;
+}
+const tideRe=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='tide'&&D?.time.includes(S.date))tideUI(l,D)};
+async function tideUI(l,D){
+ $('tideT').textContent=`Tides near ${l.n}`;
+ const note=t=>{$('tideS').textContent=t;$('tideB').hidden=!!t},key=tideKey=tideId(l,D);
+ let G=tideHave(key);
+ if(!G||Date.now()-G.at>STALE){
+  note('Loading tides…');
+  try{await tideLoad(l,D,key)}catch(e){
    if(tideKey!==key)return;
    const lim=stall(e)||(/^error/.test(e.message)?'The tide service is having trouble.':'');clearTimeout(tideRetry);if(lim)tideRetry=setTimeout(tideRe,61e3);
    return note(lim?lim.replace('forecast service','tide service')+' The tides will try again in a minute.':`The tides could not load: ${e.message}. Select Refresh to try again.`)}
@@ -1183,7 +1374,7 @@ async function search(){
   let[name,...rest]=q.split(',').map(x=>x.trim());
   const tail=!rest.length&&name.match(/^(.+)\s([a-z]{2})$/i);
   if(tail&&ST[tail[2].toUpperCase()]){name=tail[1];rest=[tail[2]]}
-  rest=rest.filter(Boolean);
+  rest=rest.filter(Boolean).map(t=>/^u\.?k\.?$/i.test(t)?'United Kingdom':t);
   const j=await getJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:rest.length?100:8,language:'en'}));
   if(me!==seq)return;
   found=(j.results||[]).filter(g=>rest.every(t=>{const s=ST[t.toUpperCase()];
@@ -1207,14 +1398,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hits('')});
 let gone=null;
 document.addEventListener('click',e=>{
  if(!e.target.closest('.find'))hits('');
- const t=e.target.closest('[data-hit],[data-del],[data-loc],[data-met],[data-date],[data-undo],[data-mm],[data-tab],[data-td]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-hit],[data-del],[data-loc],[data-met],[data-date],[data-undo],[data-mm],[data-tab],[data-td],[data-radar]');if(!t)return;const d=t.dataset;
  if(d.hit)return add(found[d.hit]);
  if(d.undo){if(gone){S.locs.splice(gone.i,0,gone.l);S.sel=gone.l.id;gone=null}$('msg').textContent='';draw();return void loadAll()}
  if(d.del){const i=S.locs.findIndex(l=>l.id===d.del);gone={i,l:S.locs[i]};S.locs.splice(i,1);
   $('msg').innerHTML=`Removed ${esc(gone.l.n)}. <button class="linkb" data-undo="1">Undo</button>`;draw();return void loadAll()}
  if(d.loc)S.sel=d.loc;
  if(d.date)S.date=d.date;
- if(d.met)S.met=d.met;
+ if(d.met){S.met=d.met;if(S.tab==='map')S.radar=false}
+ if(d.radar)S.radar=true;
  if(d.mm)S.mm=d.mm;
  if(d.tab)S.tab=d.tab;
  if(d.td)S.td=+d.td;
@@ -1224,7 +1416,9 @@ document.addEventListener('click',e=>{
  if(d.tab&&$('main').getBoundingClientRect().top<0)$('main').scrollIntoView({block:'start'});
  if(d.loc)loadAll();
 });
-document.addEventListener('change',e=>{const w=e.target.dataset?.w;if(w){S.w[w]=+e.target.value;draw()}});
+document.addEventListener('change',e=>{const q=e.target.dataset?.lim;if(q){const v=+e.target.value,z=SIZES[v];
+  S.lim=q==='size'?{size:v,wind:z[1],in:z[2],off:z[3]}:{...limOf(S.lim),[q]:v};draw()}
+ const w=e.target.dataset?.w;if(w){S.w[w]=+e.target.value;draw()}});
 const step=n=>{const t=S.data[S.sel]?.time,i=t?.indexOf(S.date)+n;if(t?.[i]){S.date=t[i];draw()}};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('mi').onchange=e=>{S.mi=+e.target.value;draw()};
@@ -1235,9 +1429,9 @@ for(const e of document.querySelectorAll('details[data-keep]'))e.open=S.open[e.d
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.keep;if(!k||!e.target.isConnected||(S.open[k]??null)===e.target.open)return;S.open[k]=e.target.open;
  for(const o of document.querySelectorAll(`details[data-keep="${k}"]`))o.open=e.target.open;save()},true);
 $('auto').onclick=()=>{S.auto=!adjusts();draw()};
-$('refresh').onclick=()=>{grids.clear();boats.clear();tides.clear();store.clear();loadAll(true)};
-setInterval(()=>loadAll(),5*60e3);
-setInterval(()=>{if(!document.hidden)study(cur())},15e3); // does nothing unless a check is due
+$('refresh').onclick=()=>{grids.clear();boats.clear();tides.clear();store.clear();buoys.clear();radarKey='';checkAlerts(cur(),true);loadAll(true)};
+setInterval(()=>{loadAll();if(!document.hidden){redraw();boatRe()}},5*60e3);
+setInterval(()=>{if(!document.hidden)studyNext()},15e3); // does nothing unless a check is due
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
 draw();loadAll();
 }
