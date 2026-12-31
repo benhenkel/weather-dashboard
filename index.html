@@ -31,7 +31,7 @@ button{cursor:pointer}
 #hits button{display:block;width:100%;min-height:44px;padding:8px 14px;text-align:left;border:0;background:none}
 #hits button:hover,#hits button:focus{background:var(--sky)}#hits p{padding:10px 14px;margin:0}
 .btn{height:44px;padding:0 16px;border:1px solid var(--mute);border-radius:6px;background:var(--field)}
-.seg{display:flex}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:6px 0 0 6px}.seg .btn:last-child{border-radius:0 6px 6px 0;border-left:0}
+.seg{display:flex}.seg .btn{border-radius:0}.seg .btn+.btn{border-left:0}.seg .btn:first-child{border-radius:6px 0 0 6px}.seg .btn:last-child{border-radius:0 6px 6px 0;border-left:0}
 [aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
@@ -55,7 +55,9 @@ tr.on .name,tr.pick .name{box-shadow:inset 4px 0 var(--cold)}
 .hi{color:var(--hot);font-weight:600}.lo{color:var(--cold);font-weight:600}
 svg.i{width:32px;height:26px;display:block;margin:auto}
 /* boating */
-nav{display:flex;flex-wrap:wrap;gap:4px 20px}nav a{color:inherit;min-height:32px;text-underline-offset:4px}
+[hidden]{display:none!important}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding-top:24px;scroll-margin-top:8px}nav+.chips{margin:18px 0 0}main section{padding-top:22px}
+footer summary{cursor:pointer;min-height:44px;font:600 20px/44px "Barlow Semi Condensed",system-ui,sans-serif}
 #bmap{height:340px;margin:12px 0;border-radius:8px;background:var(--blend);z-index:0;font:inherit}
 .pin{display:flex;justify-content:center;pointer-events:auto!important;cursor:grab}
 .pin span{background:var(--ink);color:var(--bg);font:600 14px/26px Barlow,system-ui,sans-serif;padding:0 11px;border-radius:14px;box-shadow:0 0 0 2px var(--bg);height:26px;position:relative;white-space:nowrap}
@@ -64,6 +66,11 @@ nav{display:flex;flex-wrap:wrap;gap:4px 20px}nav a{color:inherit;min-height:32px
 h3{font:600 22px/1.2 "Barlow Semi Condensed",system-ui,sans-serif;margin:14px 0 2px}h4{font-size:16px;font-weight:600;margin:20px 0 4px}
 .two th,.two td{padding:8px 7px;font-size:15px}.two .say{font-size:17px;min-height:3em}
 .rough{background:color-mix(in srgb,var(--sun) 38%,transparent)}
+/* tides */
+#tide{position:relative;margin:8px 0;touch-action:pan-y}#tide svg{display:block;width:100%;height:340px}
+#tide text{fill:var(--mute);font-size:13px}#tide .v{fill:var(--ink);font-weight:600;font-size:15px}#tide .k{fill:var(--ink)}
+#tideTip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 11px;font-size:14px;white-space:nowrap}
+#tideD td{text-align:left}#tideL select{max-width:min(420px,75vw)}#tideNow{font-size:18px}
 /* 5-day summary */
 #sum{margin:22px 0}#sumP{font-size:18px;margin:6px 0 14px}
 #sumD{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -113,44 +120,51 @@ footer{padding:20px 0 48px}
   <button class="btn" id="share">Copy link to this view</button>
 </div>
 <div id="shareBar" role="status"></div>
-<nav aria-label="Sections"><a href="#dayT">Day details</a><a href="#tab1">Models</a><a href="#mapT">Map</a><a href="#boatT">Boating</a></nav>
 <div id="msg" role="status"></div>
 <div id="sum" hidden><h2 id="sumT"></h2><p id="sumP"></p><div id="sumD"></div></div>
 <div class="scroll" id="over"></div>
 <p class="mute" id="stamp"></p>
 </div></header>
 <main class="in" id="main">
-<section><h2 id="dayT"></h2><p class="mute" id="dayN"></p><div id="read"></div></section>
-<section><h2>Models side by side</h2>
-<p class="mute">Set how much each model counts toward the blend under its name. Select a row name to see it on the map and across all days.</p>
+<nav id="tabs" aria-label="Choose what to show"><button class="btn" id="t-day" data-tab="day">Day details</button><button class="btn" id="t-models" data-tab="models">Compare models</button><button class="btn" id="t-days" data-tab="days">10-day chart</button><button class="btn" id="t-map" data-tab="map">Map</button><button class="btn" id="t-boat" data-tab="boat">Boating</button><button class="btn" id="t-tide" data-tab="tide">Tides</button></nav>
+<div class="chips" id="chips" role="group" aria-label="What to show"></div>
+<section data-sec="day"><h2 id="dayT"></h2><p class="mute" id="dayN"></p><div id="read"></div></section>
+<section data-sec="models"><h2>Models side by side</h2>
+<p class="mute">Set how much each model counts toward the blend under its name. Select a row name to see it across all days.</p>
 <div class="scroll" id="tab1"></div>
 <p class="key"><span><i class="sw" style="background:color-mix(in srgb,var(--hot) 32%,transparent)"></i>Above the blend</span><span><i class="sw" style="background:color-mix(in srgb,var(--cold) 32%,transparent)"></i>Below the blend</span><span>Stronger color means further from it</span></p>
 <p class="mute" id="none"></p></section>
-<section><h2 id="mapT"></h2><div class="chips" id="chips"></div>
+<section data-sec="map"><h2 id="mapT"></h2>
 <div class="bar"><div class="seg" role="group" aria-label="Day"><button class="btn" id="prev">Previous day</button><button class="btn" id="next">Next day</button></div>
 <div class="chips" id="mmods" role="group" aria-label="Model on the map"></div>
 <label>Area <select id="mi"></select></label></div>
 <div id="map"></div>
 <p class="key"><span id="mleg"></span><span id="mnote"></span><span id="mstate" role="status"></span></p></section>
-<section><h2 id="metT"></h2>
+<section data-sec="days"><h2 id="metT"></h2>
 <div id="chart"></div>
 <p class="key" id="ckey"></p>
 <div class="scroll" id="tab2"></div></section>
-<section id="boat"><h2 id="boatT"></h2><p id="boatS" role="status"></p>
+<section id="boat" data-sec="boat"><h2 id="boatT"></h2><p id="boatS" role="status"></p>
 <div id="boatB" hidden><p class="mute">Drag a pin to the water you plan to use. <button class="linkb" id="pinreset">Put pins back</button></p>
 <div id="bmap"></div><div class="two" id="zones"></div>
 <h4 id="wmT"></h4><div class="scroll" id="wm"></div>
 <p class="key"><span><i class="sw rough"></i>Wind or gusts of 20 kt or more, or seas of 6 ft (1.8 m) or more. This is not an official advisory.</span></p></div></section>
-<footer><h2>How to read this</h2>
+<section data-sec="tide"><h2 id="tideT"></h2><p id="tideS" role="status"></p>
+<div id="tideB" hidden><p class="say" id="tideNow"></p>
+<div class="bar"><div class="seg" role="group" aria-label="Days on the chart"><button class="btn" id="td1" data-td="1">1 day</button><button class="btn" id="td3" data-td="3">3 days</button><button class="btn" id="td10" data-td="10">10 days</button></div>
+<label id="tideL">Tide station <select id="tideSt"></select></label></div>
+<div id="tide"></div><p class="mute" id="tideN"></p>
+<h3>Highs and lows</h3><div class="scroll" id="tideD"></div></div></section>
+<footer><details><summary>How to read this</summary>
 <p>The blend is a weighted average of the models switched on, using whichever ones reach that day. Short-range models drop out after a few days, so later days rest on fewer models. Wind direction is averaged as a vector, weighted by speed.</p>
 <p>CAPE is the day's peak, in J/kg. Centers calculate it in different ways, so compare it between models with care. AIFS and AIGFS do not publish it.</p>
-<p>0–6 km shear is the wind at 6 km above ground minus the wind at 10 m, checked every 3 hours. The figure is the day's strongest, with its direction at that time, and it may not fall at the same hour as peak CAPE. It is worked out here from each model's 500, 400 and 300 hPa winds. ECMWF shear uses its 25 km grid. NBM has no upper-level winds.</p>
-<p>The map asks every model for a grid of points across the area, and shades smoothly between them. Detail smaller than the gaps between numbers is not shown. Arrows point the way the wind or shear is heading.</p>
+<p>The map asks every model for a grid of points across the area, and shades smoothly between them. Detail smaller than the gaps between numbers is not shown. Arrows point the way the wind is heading.</p>
 <p>In the boating forecast, wind comes from the weather models above, using your weights, at each pin. Waves are an even average of four wave models. Seas are significant wave height: the average of the highest third of waves, so single waves can be near twice as tall. Swell is the part of the waves that arrived from distant wind. ECMWF gives no separate swell figure here. Water temperature is the surface average from ECMWF and Météo-France, or ECMWF alone in bays and on the Great Lakes. Swell shorter than about 5 seconds is usually leftover local chop, not true ocean swell.</p>
 <p>Wave models work in blocks of roughly 5 to 15 miles. They do not capture small bays, inlets, passes or bars, where tide and shallow water can make waves much steeper.</p>
+<p>US tides are NOAA's official predictions for the station named, in height above mean lower low water, the zero used on US charts. They allow for the moon and sun but not the weather: strong wind or low pressure can push the water well above or below them. Tides can differ a lot a few miles away or up a river. Elsewhere, tides come from a sea level model with an 8 km grid, measured from mean sea level, and are only a rough guide.</p>
 <p>NBM is the US National Weather Service's own blend. It is off by default because it already contains several of these models and would count them twice. HRRR and NBM cover only the US area.</p>
 <p>Wind and gusts are the day's peak. Dewpoint and cloud cover are 24-hour averages. Sun hours are estimated from sunlight strength, so they can look high on days with thin cloud. Chance of precipitation comes from each center's ensemble runs, and is blank where a model has none of its own.</p>
-<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></footer>
+<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. US tides from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a>. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></details></footer>
 </main>
 <script>
 {
@@ -171,22 +185,24 @@ const METRICS=[
  {k:'cloud',f:'cloud_cover_mean',n:'Cloud cover',t:'pct',d:50},{k:'sun',f:'sunshine_duration',n:'Sun hours',t:'hrs',d:5},
  {k:'pop',f:'precipitation_probability_max',n:'Chance of precip',t:'pct',d:50},
  {k:'rain',f:'precipitation_sum',n:'Precip amount',t:'amt',d:.4},{k:'snow',f:'snowfall_sum',n:'Snowfall',t:'snow',d:3},
- {k:'cape',f:'cape_max',n:'CAPE',t:'cape',d:1500},
- {k:'shear',n:'0–6 km shear',t:'kt',d:30,x:1},{k:'sdir',n:'Shear from',t:'dir',x:1}]; // x = worked out in shears()
-const DAILY=METRICS.filter(m=>m.f),DIRK={wind:'dir',gust:'dir',shear:'sdir'};
+ {k:'cape',f:'cape_max',n:'CAPE',t:'cape',d:1500}];
+const DIRK={wind:'dir',gust:'dir'};
 const M=Object.fromEntries(METRICS.map(m=>[m.k,m]));
 const KEY='wx-models-v1',STALE=30*60e3;
 const seed=[['Denver','Colorado, United States',39.73915,-104.9847],['Chicago','Illinois, United States',41.85003,-87.65005],['New York','New York, United States',40.71427,-74.00597]]
  .map(([n,r,lat,lon])=>({id:lat+','+lon,n,r,lat,lon}));
-let S={mm:'blend',mi:200,locs:seed,unit:'us',w:{},sel:seed[0].id,date:null,met:'hi',data:{}};
+const TABS=['day','models','days','map','boat','tide'];
+let S={tab:'day',mm:'blend',mi:200,locs:seed,unit:'us',w:{},sel:seed[0].id,date:null,met:'hi',data:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
+if(!TABS.includes(S.tab))S.tab='day';
+if(!M[S.met])S.met='hi'; // a saved choice may no longer exist
 for(const k in S.data)if(S.data[k].v!==2)delete S.data[k];
 /* ---------- share links: the setup travels in the address after # ---------- */
 let shared=false; // true while showing someone else's setup; nothing is saved then
 const hadOwn=(()=>{try{return!!localStorage.getItem(KEY)}catch{return false}})();
 function packView(){
- const pt=p=>Array.isArray(p)?p:0,o={l:S.locs.map(l=>[l.n,l.r,l.lat,l.lon,pt(S.pins?.[l.id]?.in),pt(S.pins?.[l.id]?.off)]),
-  i:S.locs.findIndex(l=>l.id===S.sel),w:Object.fromEntries(MODELS.map(m=>[m.id,wt(m)])),u:S.unit,k:S.met,m:S.mm,a:S.mi};
+ const pt=p=>Array.isArray(p)?p:0,o={l:S.locs.map(l=>[l.n,l.r,l.lat,l.lon,pt(S.pins?.[l.id]?.in),pt(S.pins?.[l.id]?.off),S.tide?.[l.id]||0]),
+  i:S.locs.findIndex(l=>l.id===S.sel),w:Object.fromEntries(MODELS.map(m=>[m.id,wt(m)])),u:S.unit,k:S.met,m:S.mm,a:S.mi,t:S.tab};
  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 // Links can be made by anyone, so every value is checked before use.
@@ -194,12 +210,12 @@ function readView(h){
  try{
   const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   const ok=(a,b)=>typeof a==='number'&&typeof b==='number'&&Math.abs(a)<=90&&Math.abs(b)<=180,pt=p=>Array.isArray(p)&&ok(p[0],p[1])?[p[0],p[1]]:null;
-  const locs=[],pins={};
-  for(const[n,rg,lat,lon,a,b]of o.l.slice(0,30)){if(!ok(lat,lon))continue;const id=lat+','+lon;
+  const locs=[],pins={},tide={};
+  for(const[n,rg,lat,lon,a,b,t]of o.l.slice(0,30)){if(!ok(lat,lon))continue;const id=lat+','+lon;
    if(locs.some(l=>l.id===id))continue;
-   locs.push({id,n:String(n).slice(0,80),r:String(rg).slice(0,120),lat,lon});if(pt(a))pins[id]={in:pt(a),off:pt(b)}}
+   locs.push({id,n:String(n).slice(0,80),r:String(rg).slice(0,120),lat,lon});if(pt(a))pins[id]={in:pt(a),off:pt(b)};if(/^\w{4,9}$/.test(t))tide[id]=String(t)}
   if(!locs.length)return null;
-  return{locs,pins,sel:(locs[o.i]??locs[0]).id,w:Object.fromEntries(MODELS.filter(m=>[0,1,2,3].includes(o.w?.[m.id])).map(m=>[m.id,o.w[m.id]])),
+  return{tab:TABS.includes(o.t)?o.t:'day',locs,pins,tide,sel:(locs[o.i]??locs[0]).id,w:Object.fromEntries(MODELS.filter(m=>[0,1,2,3].includes(o.w?.[m.id])).map(m=>[m.id,o.w[m.id]])),
    unit:o.u==='si'?'si':'us',met:M[o.k]&&M[o.k].t!=='dir'?o.k:'hi',mm:MODELS.some(m=>m.id===o.m)?o.m:'blend',mi:[100,200,400,800].includes(o.a)?o.a:200};
  }catch{return null}
 }
@@ -226,9 +242,9 @@ const save=()=>{if(shared)return;try{localStorage.setItem(KEY,JSON.stringify(S))
 const wt=m=>S.w[m.id]??m.w, us=()=>S.unit==='us';
 
 /* ---------- units ---------- */
-const conv=(t,v)=>us()?v:t==='temp'?(v-32)/1.8:t==='wind'?v*1.609344:t==='amt'?v*25.4:t==='snow'?v*2.54:t==='kt'?v*.514444:v;
+const conv=(t,v)=>us()?v:t==='temp'?(v-32)/1.8:t==='wind'?v*1.609344:t==='amt'?v*25.4:t==='snow'?v*2.54:v;
 const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const unit=t=>({temp:'°',wind:us()?' mph':' km/h',pct:'%',hrs:' h',amt:us()?' in':' mm',snow:us()?' in':' cm',kt:us()?' kt':' m/s',cape:' J/kg',dir:''})[t];
+const unit=t=>({temp:'°',wind:us()?' mph':' km/h',pct:'%',hrs:' h',amt:us()?' in':' mm',snow:us()?' in':' cm',cape:' J/kg',dir:''})[t];
 function fmt(t,v,u=true){
  if(v==null)return '–';
  if(t==='dir')return DIR[Math.round(v/22.5)%16];
@@ -249,68 +265,51 @@ async function getJSON(u){
  if(!r.ok)throw Error(r.status===429?'the free data limit was reached; trying again in a minute':j.reason||'error '+r.status);
  return j;
 }
+// Map and boating forecasts are kept in this browser for 30 minutes, apart from the settings,
+// and capped in size so they can never crowd the settings out.
+const store={pre:'wx-cache-v1|',cap:15e5,
+ list(){return Object.keys(localStorage).filter(k=>k.startsWith(this.pre)).map(k=>{const v=localStorage.getItem(k);return{k,at:parseInt(v)||0,n:v.length}}).sort((a,b)=>b.at-a.at)},
+ get(k){try{const v=localStorage.getItem(this.pre+k);if(!v||Date.now()-parseInt(v)>STALE)return;return JSON.parse(v.slice(v.indexOf('|')+1))}catch{}},
+ put(k,o){try{
+  const v=o.at+'|'+JSON.stringify(o,(q,x)=>typeof x==='number'&&!Number.isInteger(x)?+x.toFixed(4):x);
+  localStorage.removeItem(this.pre+k);let n=v.length;
+  for(const e of this.list())if(Date.now()-e.at>STALE||(n+=e.n)>this.cap)localStorage.removeItem(e.k);
+  if(v.length<this.cap)localStorage.setItem(this.pre+k,v)}catch{}},
+ clear(){try{for(const e of this.list())localStorage.removeItem(e.k)}catch{}}};
 const API='https://api.open-meteo.com/v1/forecast?';
 const UN={temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',forecast_days:10};
 const clean=(o,k,v)=>v==null||(o.id==='ncep_hrrr_conus'&&k==='pop')?null:k==='sun'?v/3600:v; // HRRR chance is copied from NBM
-// Daily peak 0-6 km bulk shear in knots, for one or many points.
-const UP=[500,400,300],SM=MODELS.filter(o=>o.id!=='ncep_nbm_conus').map(o=>[o.id,o.id==='ecmwf_ifs'?'ecmwf_ifs025':o.id]);
-async function shears(lat,lon,tz){
- const j=[].concat(await getJSON(API+new URLSearchParams({latitude:lat,longitude:lon,timezone:tz,forecast_days:10,wind_speed_unit:'kn',temporal_resolution:'hourly_3',
-  models:SM.map(x=>x[1]).join(),hourly:['wind_speed_10m','wind_direction_10m',...UP.flatMap(p=>['wind_speed_','wind_direction_','geopotential_height_'].map(v=>v+p+'hPa'))].join()})));
- const uv=(s,d)=>[-s*Math.sin(d*Math.PI/180),-s*Math.cos(d*Math.PI/180)];
- return j.map(q=>{
-  const h=q.hourly,days=[...new Set(h.time.map(t=>t.slice(0,10)))],out={days};
-  for(const[id,src]of SM){
-   const g=n=>h[n+'_'+src]||[],s0=g('wind_speed_10m'),d0=g('wind_direction_10m'),L=UP.map(p=>['geopotential_height_','wind_speed_','wind_direction_'].map(v=>g(v+p+'hPa')));
-   const best=Object.fromEntries(days.map(d=>[d,{v:-1}]));
-   h.time.forEach((t,i)=>{
-    const b=best[t.slice(0,10)];
-    if(s0[i]==null||d0[i]==null||L.some(l=>l.some(c=>c[i]==null)))return void(b.gap=true);
-    const z=q.elevation+6000,n=z<=L[1][0][i]?0:1,A=L[n],B=L[n+1];
-    const f=Math.min(1,Math.max(0,(z-A[0][i])/(B[0][i]-A[0][i])));
-    const a=uv(A[1][i],A[2][i]),c=uv(B[1][i],B[2][i]),o=uv(s0[i],d0[i]);
-    const u=a[0]+f*(c[0]-a[0])-o[0],v=a[1]+f*(c[1]-a[1])-o[1],m=Math.hypot(u,v);
-    if(m>b.v){b.v=m;b.d=(Math.atan2(-u,-v)*180/Math.PI+360)%360}
-   });
-   // A day with missing hours cannot give a fair peak.
-   out[id]={shear:days.map(d=>best[d].gap||best[d].v<0?null:best[d].v),sdir:days.map(d=>best[d].gap?null:best[d].d??null)};
-  }
-  return out;
- });
-}
+const old=D=>!D||Date.now()-D.at>STALE;
 async function load(l){
- const wait=shears(l.lat,l.lon,'auto');wait.catch(()=>{}); // shear is a heavy request, so the rest does not wait for it
  const j=await getJSON(API+new URLSearchParams({latitude:l.lat,longitude:l.lon,timezone:'auto',...UN,
-  daily:DAILY.map(m=>m.f).join(),models:MODELS.map(m=>m.id).join()}));
- const old=S.data[l.id],keep=old?.time[0]===j.daily.time[0]?old.m:{};
- const build=sh=>{
- const m={};
+  daily:METRICS.map(m=>m.f).join(),models:MODELS.map(m=>m.id).join()})),m={};
  for(const o of MODELS){
   const col=k=>j.daily[M[k].f+'_'+o.id]||[],T=col('hi');
   if(!T.some(v=>v!=null))continue;
-  m[o.id]={};
   // A day with no high is only partly covered, so its other totals would mislead.
-  for(const q of METRICS)m[o.id][q.k]=T.map((t,i)=>t==null?null:q.x?(sh??keep)[o.id]?.[q.k]?.[i]??null:clean(o,q.k,col(q.k)[i]));
+  m[o.id]=Object.fromEntries(METRICS.map(q=>[q.k,T.map((t,i)=>t==null?null:clean(o,q.k,col(q.k)[i]))]));
  }
  if(!Object.keys(m).length)throw Error('no model data came back');
- S.data[l.id]={v:2,tz:j.timezone,at:Date.now(),time:j.daily.time,m,part:!sh};draw();
- };
- build(null);
- try{build((await wait)[0])}catch(e){throw Error('shear is missing because '+e.message)}
+ S.data[l.id]={v:2,tz:j.timezone,at:Date.now(),time:j.daily.time,m};
 }
 const loading=new Set(),failed=new Map(); // by location id
-let again;
+let again,warned=false;
+function warn(){
+ const bad=S.locs.filter(x=>failed.has(x.id));
+ if(bad.length||warned)$('msg').textContent=bad.length?`Could not fully update ${bad.map(x=>x.n).join(', ')}: ${[...new Set(bad.map(x=>failed.get(x.id)))].join('; ')}. Any earlier numbers are still shown.`:'';
+ warned=!!bad.length;clearTimeout(again);
+ if(warned)again=setTimeout(loadAll,61e3);
+}
 async function loadAll(force){
- const need=S.locs.filter(l=>!loading.has(l.id)&&(force||!S.data[l.id]||S.data[l.id].part||Date.now()-S.data[l.id].at>STALE));
+ let gone=false;for(const id of[...failed.keys()]){const l=S.locs.find(x=>x.id===id);if(!l||!old(S.data[id])){failed.delete(id);gone=true}}
+ if(gone)warn();
+ const need=S.locs.filter(l=>!loading.has(l.id)&&(force===true||old(S.data[l.id])));
  await Promise.all(need.map(async l=>{
   loading.add(l.id);
   if(loading.size===1||!S.data[l.id])draw();
   try{await load(l);failed.delete(l.id)}catch(e){failed.set(l.id,e.message)}
   loading.delete(l.id);
-  const bad=S.locs.filter(x=>failed.has(x.id));
-  $('msg').textContent=bad.length?`Could not fully update ${bad.map(x=>x.n).join(', ')}: ${[...new Set(bad.map(x=>failed.get(x.id)))].join('; ')}. Any earlier numbers are still shown.`:'';
-  if(bad.length){clearTimeout(again);again=setTimeout(loadAll,61e3)}
-  draw();
+  warn();draw();
  }));
 }
 
@@ -319,7 +318,7 @@ function blend(D,k,i){
  let sw=0,sum=0,x=0,y=0,min=Infinity,max=-Infinity,n=0,wet=0;
  for(const o of MODELS){const w=wt(o),d=D.m[o.id];if(!w||!d)continue;
   const v=d[k]?.[i];if(v==null)continue;
-  if(M[k].t==='dir'){const s=((k==='sdir'?d.shear:d.wind||d.gust)?.[i]??0)*w,a=v*Math.PI/180;x+=s*Math.sin(a);y+=s*Math.cos(a);n++;continue}
+  if(M[k].t==='dir'){const s=((d.wind||d.gust)?.[i]??0)*w,a=v*Math.PI/180;x+=s*Math.sin(a);y+=s*Math.cos(a);n++;continue}
   sw+=w;sum+=w*v;n++;min=Math.min(min,v);max=Math.max(max,v);if(v>=.01)wet++;
  }
  if(!n)return{v:null,n:0};
@@ -372,7 +371,7 @@ function summary(){
   gusty.v('gust')>=30?`Strongest gusts are ${day(gusty)}, near ${fmt('wind',gusty.v('gust'))}.`:''].filter(Boolean).join(' ');
  $('sumD').innerHTML=days.map((x,n)=>{
   const{g,v}=x,w=v('wind'),notes=[];
-  if(v('cape')>=500&&x.p>=20)notes.push(`Thunderstorms possible: CAPE ${fmt('cape',v('cape'))}, shear ${fmt('kt',v('shear'))}.`);
+  if(v('cape')>=500&&x.p>=20)notes.push(`Thunderstorms possible: CAPE ${fmt('cape',v('cape'))}.`);
   if(g.hi.max-g.hi.min>=12)notes.push(`Models disagree on the high: ${fmt('temp',g.hi.min,false)} to ${fmt('temp',g.hi.max)}.`);
   const text=[sky(v('cloud'))+(x.wet?`, ${x.wet} (${fmt('pct',x.p)}${amt(x)?', '+amt(x):''})`:', dry'),
    `${w>=25?'Windy':w>=15?'Breezy':'Wind'}${w>=15?',':''} ${fmt('dir',v('dir'))} ${fmt('wind',w)}${v('gust')>=20?', gusts '+fmt('wind',v('gust')):''}`,
@@ -400,10 +399,16 @@ function tint(m,v,b){
  return ` style="background:color-mix(in srgb,var(--${v>b?'hot':'cold'}) ${Math.round(p*38)}%,transparent)"`;
 }
 function detail(l,D){
+ for(const e of document.querySelectorAll('[data-sec]'))e.hidden=e.dataset.sec!==S.tab;
+ for(const t of TABS)$('t-'+t).setAttribute('aria-pressed',t===S.tab);
+ $('chips').hidden=S.tab!=='map'&&S.tab!=='days';
+ if(S.tab==='map')mapUI(l,D);
+ if(S.tab==='boat')boatUI(l,D);
+ if(S.tab==='tide')tideUI(l,D);
  const i=D.time.indexOf(S.date),B=Object.fromEntries(METRICS.map(m=>[m.k,blend(D,m.k,i)]));
  const long=dfmt(S.date,{weekday:'long',month:'long',day:'numeric'});
  $('dayT').textContent=`${l.n}, ${long}`;
- $('dayN').textContent=B.hi.n?`Blend of ${B.hi.n} model${B.hi.n>1?'s':''}`:'No model in the blend reaches this day. Turn one on below.';
+ $('dayN').textContent=B.hi.n?`Blend of ${B.hi.n} model${B.hi.n>1?'s':''}`:'No model in the blend reaches this day. Turn one on under Compare models.';
  const box=(t,big,...s)=>`<div>${t}<b>${big}</b>${s.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div>`;
  $('read').innerHTML=
   box('High',`<span style="all:unset;color:var(--hot)">${fmt('temp',B.hi.v)}</span>`,rng('temp',B.hi))+
@@ -412,19 +417,18 @@ function detail(l,D){
   box('Wind',`${B.wind.v==null?'':fmt('dir',B.dir.v)} ${fmt('wind',B.wind.v)}`,B.gust.v!=null&&'Gusts to '+fmt('wind',B.gust.v),rng('wind',B.wind))+
   box('Sky',sky(B.cloud.v),fmt('pct',B.cloud.v)+' cloud cover',fmt('hrs',B.sun.v)+' of sun')+
   box('Precipitation',fmt('pct',B.pop.v),fmt('amt',B.rain.v)+(B.snow.v>=.05?', snow '+fmt('snow',B.snow.v):''),B.rain.n&&`${B.rain.wet} of ${B.rain.n} models have some`)+
-  box('CAPE',fmt('cape',B.cape.v),rng('cape',B.cape))+
-  box('0–6 km shear',`${B.shear.v==null?'':fmt('dir',B.sdir.v)} ${fmt('kt',B.shear.v)}`,rng('kt',B.shear));
+  box('CAPE',fmt('cape',B.cape.v),rng('cape',B.cape));
  const cols=MODELS.filter(o=>D.m[o.id]),miss=MODELS.filter(o=>!D.m[o.id]);
  const head=(first,sel)=>`<thead><tr><th class="name">${first}</th><th class="b">Blend</th>${cols.map(o=>`<th>${o.n}<small>${o.s}</small>${sel?`<select id="w-${o.id}" data-w="${o.id}" aria-label="${o.n} weight in blend">${['Off','1×','2×','3×'].map((t,v)=>`<option value="${v}"${v===wt(o)?' selected':''}>${t}</option>`).join('')}</select>`:wt(o)?'':'<small>not in blend</small>'}</th>`).join('')}</tr></thead>`;
  const row=(m,j,name,cls='',dk)=>{const b=blend(D,m.k,j),dd=v=>dk&&v!=null?fmt('dir',v)+' ':'';return `<tr class="${cls}"><th class="name">${name}</th><td class="b">${dk?dd(blend(D,dk,j).v):''}${fmt(m.t,b.v)}</td>${cols.map(o=>{const v=D.m[o.id][m.k][j];return `<td${tint(m,v,b.v)}>${dk&&v!=null?dd(D.m[o.id][dk][j]):''}${fmt(m.t,v)}</td>`}).join('')}</tr>`};
  const put=(id,h)=>{const e=$(id),x=e.scrollLeft;e.innerHTML=h;e.scrollLeft=x};
- put('tab1',`<table>${head(dfmt(S.date,{weekday:'short',month:'short',day:'numeric'}),true)}<tbody>${METRICS.map(m=>row(m,i,m.t==='dir'?m.n:`<button class="linkb" id="r-${m.k}" data-met="${m.k}">${m.n}</button>`,m.k===S.met?'pick':'')).join('')}</tbody></table>`);
+ put('tab1',`<table>${head(dfmt(S.date,{weekday:'short',month:'short',day:'numeric'}),true)}<tbody>${METRICS.map(m=>row(m,i,m.t==='dir'?m.n:`<button class="linkb" id="r-${m.k}" data-met="${m.k}" data-tab="days">${m.n}</button>`,m.k===S.met?'pick':'')).join('')}</tbody></table>`);
  $('none').textContent=miss.length?`No data for this location from ${miss.map(o=>o.n).join(', ')}.`:'';
  const m=M[S.met];
  $('metT').textContent=`${m.n} over the next ${D.time.length} days, ${l.n}`;
  $('chips').innerHTML=METRICS.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met}">${q.n}</button>`).join('');
  put('tab2',`<table>${head('Day',false)}<tbody>${D.time.map((d,j)=>row(m,j,dfmt(d,{weekday:'short',month:'short',day:'numeric'}),d===S.date?'pick':'',DIRK[m.k])).join('')}</tbody></table>`);
- chart(D);mapUI(l,D);boatUI(l,D);
+ if(S.tab==='days')chart(D);
 }
 function chart(D){
  const el=$('chart'),W=el.clientWidth,H=300,L=44,R=8,T=22,Bm=30,m=M[S.met];if(!W)return;
@@ -432,7 +436,7 @@ function chart(D){
  const all=ser.flatMap(q=>MODELS.flatMap(o=>D.m[o.id]?.[q.k]||[])).filter(v=>v!=null).map(v=>conv(m.t,v));
  if(!all.length){el.innerHTML='<p>No model gives this for the days shown.</p>';return}
  let lo=m.t==='temp'?Math.min(...all):0,hi=m.t==='pct'?100:Math.max(...all);
- const min={amt:us()?.1:2,snow:us()?1:2,hrs:4,wind:10,cape:500,kt:20,temp:lo+5}[m.t]||0;hi=Math.max(hi,min);
+ const min={amt:us()?.1:2,snow:us()?1:2,hrs:4,wind:10,cape:500,temp:lo+5}[m.t]||0;hi=Math.max(hi,min);
  const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),st=m.t==='pct'?25:[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw*.999);
  lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st-1e-9)*st;
  const y=v=>T+(hi-v)/(hi-lo)*(H-T-Bm),cw=(W-L-R)/D.time.length;
@@ -465,8 +469,8 @@ function chart(D){
 
 /* ---------- area map ---------- */
 // lo/hi = colour ends; one hue from clear to strong, except temperature.
-const HUE={dew:[24,140,90],wind:[122,72,190],gust:[122,72,190],shear:[122,72,190],cloud:[110,125,138],sun:[236,160,20],pop:[30,105,205],rain:[30,105,205],snow:[30,105,205],cape:[214,64,30]};
-const FLOOR={cloud:100,pop:100,cape:500,rain:.1,snow:1,wind:15,gust:25,shear:40,sun:4};
+const HUE={dew:[24,140,90],wind:[122,72,190],gust:[122,72,190],cloud:[110,125,138],sun:[236,160,20],pop:[30,105,205],rain:[30,105,205],snow:[30,105,205],cape:[214,64,30]};
+const FLOOR={cloud:100,pop:100,cape:500,rain:.1,snow:1,wind:15,gust:25,sun:4};
 const colour=(k,f)=>{f=Math.min(1,Math.max(0,f));
  if(k==='hi'||k==='lo'){const a=f<.5?[40,100,205]:[214,60,40],q=Math.abs(f-.5)*2;return a.map((c,i)=>Math.round([238,232,220][i]*(1-q)+c*q)).concat(.62)}
  return HUE[k].concat(.04+.72*f)};
@@ -497,14 +501,9 @@ function area(l){
  return{nx,ny,dx,dy,lat,lon,b:[[l.lat-dy/2,l.lon-dx/2],[l.lat+dy/2,l.lon+dx/2]]};
 }
 async function grid(A,D,k){
- let raw,time;
- if(M[k].x){const s=await shears(A.lat.join(),A.lon.join(),D.tz);raw=s;time=s[0].days}
- else{
-  const ks=[k,DIRK[k]].filter(Boolean),j=[].concat(await getJSON(API+new URLSearchParams({latitude:A.lat.join(),longitude:A.lon.join(),timezone:D.tz,...UN,daily:ks.map(q=>M[q].f).join(),models:MODELS.map(o=>o.id).join()})));
-  time=j[0].daily.time;
-  raw=j.map(q=>Object.fromEntries(MODELS.map(o=>[o.id,Object.fromEntries(ks.map(x=>[x,(q.daily[M[x].f+'_'+o.id]||[]).map(v=>clean(o,x,v))]))])));
- }
- return{at:Date.now(),time,p:raw.map(m=>({m}))};
+ const ks=[k,DIRK[k]].filter(Boolean),j=[].concat(await getJSON(API+new URLSearchParams({latitude:A.lat.join(),longitude:A.lon.join(),timezone:D.tz,...UN,daily:ks.map(q=>M[q].f).join(),models:MODELS.map(o=>o.id).join()})));
+ const time=j[0].daily.time,raw=j.map(q=>Object.fromEntries(MODELS.map(o=>[o.id,Object.fromEntries(ks.map(x=>[x,(q.daily[M[x].f+'_'+o.id]||[]).map(v=>clean(o,x,v))]))])));
+ return{at:Date.now(),time,A:{nx:A.nx,ny:A.ny,dx:A.dx,dy:A.dy,b:A.b},p:raw.map(m=>({m}))};
 }
 function mapUI(l,D){
  const m=M[S.met],i=D.time.indexOf(S.date),has=id=>D.m[id]?.[m.k]?.[i]!=null;
@@ -525,10 +524,11 @@ async function drawMap(l,D){
   map.setView([l.lat,l.lon],7);tiles();pts=L.layerGroup().addTo(map);
   return redraw();
  }
- const A=area(l),place=[l.id,S.mi,A.nx,A.ny,el.clientWidth].join('|');
- if(map.place!==place){map.place=place;map.invalidateSize();map.fitBounds(A.b,{animate:false,padding:[0,0]})}
- const k=S.met,key=[l.id,S.mi,A.nx,A.ny,k].join('|');lastKey=key;
- let G=grids.get(key);
+ const k=S.met,A=area(l),place=[l.id,S.mi,el.clientWidth].join('|');
+ map.invalidateSize(); // it may have been hidden behind another tab
+ if(map.place!==place){map.place=place;map.fitBounds(A.b,{animate:false,padding:[0,0]})}
+ const key=[l.id,S.mi,A.nx,A.ny,k].join('|');lastKey=key;
+ let G=grids.get(key)??store.get('map|'+key);
  if(!G||Date.now()-G.at>STALE){
   wipe();$('mstate').textContent='Loading map…';$('mleg').textContent='';$('mnote').textContent='';
   if(!pending.has(key))pending.set(key,new Promise(r=>setTimeout(r,350)).then(()=>lastKey===key?grid(A,D,k):null).finally(()=>pending.delete(key)));
@@ -538,13 +538,13 @@ async function drawMap(l,D){
    if(lim)retry=setTimeout(()=>lastKey===key&&redraw(),61e3);
    $('mstate').textContent=lim?lim+' The map will try again in a minute.':'The map could not load: '+e.message+'.';return}
   if(!G)return;
-  grids.set(key,G);if(grids.size>40)grids.delete(grids.keys().next().value);
+  grids.set(key,G);store.put('map|'+key,G);if(grids.size>40)grids.delete(grids.keys().next().value);
   if(lastKey!==key)return;
   return redraw(); // day, model or units may have changed while loading
  }
- $('mstate').textContent='';paint(A,D,G,k);
+ $('mstate').textContent='';paint(G.A,D,G,k);
 }
-const redraw=()=>{const l=cur(),D=l&&S.data[l.id];if(D?.time.includes(S.date))drawMap(l,D)};
+const redraw=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='map'&&D?.time.includes(S.date))drawMap(l,D)};
 function wipe(){shade?.remove();shade=null;pts?.clearLayers()}
 function paint(A,D,G,k){
  wipe();
@@ -575,7 +575,7 @@ function paint(A,D,G,k){
  const c=cur();L.marker([c.lat,c.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',iconSize:[52,52]})}).addTo(pts);
  const css=f=>`rgba(${colour(k,f)})`;
  $('mleg').innerHTML=`${fmt(m.t,lo)}<i id="ramp" style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(css)})"></i>${fmt(m.t,hi)}`;
- $('mnote').textContent=`${S.mm==='blend'?'Blend':MODELS.find(o=>o.id===S.mm).n}. The ring marks ${c.n}.`+(dk?` Arrows show where the ${k==='shear'?'shear points':'wind is heading'}.`:'');
+ $('mnote').textContent=`${S.mm==='blend'?'Blend':MODELS.find(o=>o.id===S.mm).n}. The ring marks ${c.n}.`+(dk?' Arrows show where the wind is heading.':'');
 }
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){seen=true;o.disconnect();redraw()}},{rootMargin:'150px'}).observe($('map'));
 let mapT;const mo=new ResizeObserver(()=>{clearTimeout(mapT);mapT=setTimeout(redraw,250)});mo.observe($('map'));
@@ -663,19 +663,19 @@ function say(B){
   B.swell&&(B.swell.sh<.1?'No real swell.':`Swell up to ${ft(B.swell.sh)}${B.swell.sp?` at ${Math.round(B.swell.sp)} seconds`:''}${B.swell.sd==null?'':' from the '+fmt('dir',B.swell.sd)}.`),
   B.sst==null?'':`Water ${fmt('temp',B.sst)}.`,B.pop!=null&&B.pop>=20?`Chance of rain ${fmt('pct',B.pop)}.`:''].filter(Boolean).join(' ');
 }
-const boatRe=()=>{const l=cur(),D=l&&S.data[l.id];if(D?.time.includes(S.date))boatUI(l,D)};
+const boatRe=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='boat'&&D?.time.includes(S.date))boatUI(l,D)};
 async function boatUI(l,D){
  $('boatT').textContent=`Boating near ${l.n}`;
  if(!boatSeen)return;
  const note=t=>{$('boatS').textContent=t},P=S.pins[l.id],key=boatKey=l.id+'|'+JSON.stringify(P??0);
  if(P?.none){$('boatB').hidden=true;return note('No sea or large lake with wave forecasts was found within about 75 nautical miles. Add a coastal town to see boating conditions.')}
- const G=boats.get(key);
+ const G=boats.get(key)??store.get('boat|'+key);
  if(!G||Date.now()-G.at>STALE){
   if(!G)$('boatB').hidden=true;
   note(P?'Loading boating forecast…':'Finding the nearest water…');
   if(!boatWait.has(key))boatWait.set(key,(async()=>{
    if(!P)S.pins[l.id]=await findPins(l);
-   else boats.set(key,await boatData(P,D.tz));
+   else{const o=await boatData(P,D.tz);boats.set(key,o);store.put('boat|'+key,o)}
   })().finally(()=>boatWait.delete(key)));
   try{await boatWait.get(key)}catch(e){
    if(boatKey!==key)return;
@@ -706,10 +706,10 @@ async function boatUI(l,D){
 }
 async function pinMap(l,P){
  try{await loadLibs()}catch{return void($('bmap').innerHTML='<p style="padding:20px">The map could not load. Check your connection, then select Refresh.</p>')}
- if(cur()!==l||S.pins[l.id]!==P)return;
+ if(cur()!==l||S.pins[l.id]!==P||!$('bmap').clientWidth)return;
  if(!bmap){bmap=newMap($('bmap'),{});bmap.setView([l.lat,l.lon],7);tiles();pinLayer=L.layerGroup().addTo(bmap)}
- const place=JSON.stringify([l.id,P]);if(bmap.place===place)return;
- const moved=bmap.loc===l.id;bmap.place=place;bmap.loc=l.id;bmap.invalidateSize();
+ const place=JSON.stringify([l.id,P]);bmap.invalidateSize();if(bmap.place===place)return;
+ const moved=bmap.loc===l.id;bmap.place=place;bmap.loc=l.id;
  if(!moved||bmap.back){bmap.back=false;bmap.fitBounds([[l.lat,l.lon],P.in,P.off||P.in],{padding:[60,60],maxZoom:10,animate:false})}
  pinLayer.clearLayers();
  for(const[z,n]of ZONES){if(!P[z])continue;
@@ -729,6 +729,142 @@ $('pinreset').onclick=()=>{const a=S.pins[S.sel]?.auto;if(a)S.pins[S.sel]={...a,
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){boatSeen=true;o.disconnect();boatRe()}},{rootMargin:'100px'}).observe($('boat'));
 
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth,D=S.data[S.sel];if(w!==lastW&&D){lastW=w;chart(D)}});ro.observe($('chart'));
+
+/* ---------- tides ---------- */
+S.tide??={};S.sea??={}; // chosen station, and nearest sea point where NOAA has none, by location id
+const NOAA='https://api.tidesandcurrents.noaa.gov/',HR=36e5,NEAR=50; // nautical miles
+const tides=new Map(),tideWait=new Map();
+let stations,tideKey,tideRetry,tideG;
+// The station list is about 120 KB and hardly changes, so it is kept for 30 days.
+function loadStations(){
+ return stations??=(async()=>{
+  const K='wx-stations-v1';
+  try{const c=JSON.parse(localStorage.getItem(K));if(Date.now()-c.at<30*24*HR)return c.s}catch{}
+  const s=(await getJSON(NOAA+'mdapi/prod/webapi/stations.json?type=tidepredictions')).stations.map(x=>[x.id,x.name,+x.lat.toFixed(4),+x.lng.toFixed(4),x.type]);
+  try{localStorage.setItem(K,JSON.stringify({at:Date.now(),s}))}catch{}
+  return s;
+ })().catch(e=>{stations=null;throw e});
+}
+const zf=new Map();
+const zone=(tz,o)=>{const k=tz+JSON.stringify(o);if(!zf.has(k))zf.set(k,new Intl.DateTimeFormat(o.year?'en-CA':'en-US',{timeZone:tz,...o}));return zf.get(k)};
+const dayOf=(t,tz)=>zone(tz,{year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+const clock=(t,tz)=>zone(tz,{hour:'numeric',minute:'2-digit'}).format(t);
+// The moment a clock hour begins on a date in that time zone, allowing for clock changes.
+function at(d,h,tz){
+ const want=Date.parse(d+'T00:00Z')+h*HR;let t=want;
+ for(let n=0;n<2;n++){const p=Object.fromEntries(zone(tz,{hourCycle:'h23',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));
+  let z=Date.UTC(+d.slice(0,4),p.month-1,p.day,p.hour,p.minute);if(z-t>180*24*HR)z=Date.UTC(+d.slice(0,4)-1,p.month-1,p.day,p.hour,p.minute);if(t-z>180*24*HR)z=Date.UTC(+d.slice(0,4)+1,p.month-1,p.day,p.hour,p.minute);
+  t=want-(z-t)}
+ return t;
+}
+const nextDay=d=>new Date(Date.parse(d+'T00:00Z')+24*HR).toISOString().slice(0,10);
+async function noaaTide(st,from){
+ // NOAA's service now and then refuses a good request, then accepts the same one a moment later.
+ const ask=async(u,n=0)=>{try{return await getJSON(u)}catch(e){if(!/^error/.test(e.message)||n>3)throw e;await new Promise(r=>setTimeout(r,500*(n+1)));return ask(u,n+1)}};
+ const q=v=>ask(NOAA+'api/prod/datagetter?'+new URLSearchParams({product:'predictions',datum:'MLLW',time_zone:'gmt',units:'english',format:'json',begin_date:from.replace(/-/g,''),range:288,station:st[0],interval:v})).then(j=>(j.predictions||[]).map(p=>[Date.parse(p.t.replace(' ','T')+'Z'),+p.v,(p.type||'')[0]]));
+ const[ext,full]=await Promise.all([q('hilo'),st[4]==='R'?q('30').catch(()=>[]):[]]); // without the full curve, highs and lows still make one
+ if(!ext.length)throw Error('NOAA has no predictions for this station');
+ let pts=full.map(p=>[p[0],p[1]]);
+ // Smaller stations publish only highs and lows, so the curve between them is drawn as a smooth wave.
+ if(!pts.length)ext.slice(1).forEach((b,i)=>{const a=ext[i];for(let t=a[0];t<b[0];t+=HR/2)pts.push([t,a[1]+(b[1]-a[1])*(1-Math.cos(Math.PI*(t-a[0])/(b[0]-a[0])))/2])});
+ return{at:Date.now(),est:!full.length,ext,pts};
+}
+const seaQ=(lat,lon,o)=>getJSON(SEA+new URLSearchParams({latitude:lat,longitude:lon,hourly:'sea_level_height_msl',length_unit:'imperial',timeformat:'unixtime',timezone:'GMT',...o})).then(j=>[].concat(j));
+async function seaTide(p,from){
+ const to=new Date(Date.parse(from)+11*24*HR).toISOString().slice(0,10),h=(await seaQ(p[0],p[1],{start_date:from,end_date:to}))[0].hourly;
+ const pts=h.time.map((t,i)=>[t*1000,h.sea_level_height_msl[i]]).filter(x=>x[1]!=null),ext=[];
+ for(let i=1;i<pts.length-1;i++){
+  const a=pts[i-1][1],b=pts[i][1],c=pts[i+1][1],hi=b>a&&b>=c,lo=b<a&&b<=c;if(!hi&&!lo)continue;
+  const k=(a-c)/(2*(a-2*b+c)); // peak of the curve through three hourly values
+  ext.push([pts[i][0]+k*HR,b-(a-c)*k/4,hi?'H':'L']);
+ }
+ return{at:Date.now(),ext,pts};
+}
+async function findSea(l){
+ const c=[l.lat,l.lon],ps=[c,...[8,20,34].flatMap(d=>B16.filter((b,i)=>i%2===0).map(b=>away(c,d,b)))];
+ const j=await seaQ(ps.map(p=>p[0]).join(),ps.map(p=>p[1]).join(),{forecast_days:1});
+ const v=j.filter(q=>q.hourly.sea_level_height_msl.some(x=>x!=null)).map(q=>[+q.latitude.toFixed(3),+lonFix(q.longitude).toFixed(3)]).sort((a,b)=>nm(c,a)-nm(c,b))[0];
+ return v&&nm(c,v)<=NEAR?v:0;
+}
+const miles=x=>{const v=us()?x*1.15078:x*1.852;return(v<10?v.toFixed(1):Math.round(v))+(us()?' mi':' km')};
+const tideRe=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='tide'&&D?.time.includes(S.date))tideUI(l,D)};
+async function tideUI(l,D){
+ $('tideT').textContent=`Tides near ${l.n}`;
+ const note=t=>{$('tideS').textContent=t;$('tideB').hidden=!!t},c=[l.lat,l.lon],key=tideKey=[l.id,S.tide[l.id]||'',D.time[0]].join('|');
+ let G=tides.get(key)??store.get('tide|'+key);
+ if(!G||Date.now()-G.at>STALE){
+  note('Loading tides…');
+  if(!tideWait.has(key))tideWait.set(key,(async()=>{
+   const from=new Date(Date.parse(D.time[0])-24*HR).toISOString().slice(0,10);
+   const near=(await loadStations()).map(s=>[nm(c,[s[2],s[3]]),s]).filter(x=>x[0]<=NEAR).sort((a,b)=>a[0]-b[0]);
+   let g;
+   if(near.length){
+    const pick=near.find(x=>x[1][0]===S.tide[l.id])||near[0],list=near.slice(0,12);if(!list.includes(pick))list.push(pick);
+    g={...await noaaTide(pick[1],from),st:pick[1][0],name:pick[1][1],far:pick[0],list:list.map(x=>[x[1][0],x[1][1],x[0]])};
+   }else{
+    const p=S.sea[l.id]??=await findSea(l);
+    g=p?{...await seaTide(p,from),p,far:nm(c,p)}:{at:Date.now(),none:true};
+   }
+   tides.set(key,g);store.put('tide|'+key,g);
+  })().finally(()=>tideWait.delete(key)));
+  try{await tideWait.get(key)}catch(e){
+   if(tideKey!==key)return;
+   const lim=stall(e)||(/^error/.test(e.message)?'The tide service is having trouble.':'');clearTimeout(tideRetry);if(lim)tideRetry=setTimeout(tideRe,61e3);
+   return note(lim?lim.replace('forecast service','tide service')+' The tides will try again in a minute.':`The tides could not load: ${e.message}. Select Refresh to try again.`)}
+  save();if(tideKey===key)tideRe();return;
+ }
+ if(G.none||!G.pts.length)return note(`There is no tide data within about ${miles(NEAR)} of ${l.n}. Add a coastal town to see tides.`);
+ note('');tideG=G;
+ const tz=D.tz,now=Date.now(),h=level(G,now),nx=G.ext.find(e=>e[0]>now),after=nx&&G.ext.find(e=>e[0]>nx[0]);
+ const say=e=>`${e[2]==='H'?'high':'low'} tide ${clock(e[0],tz)}${dayOf(e[0],tz)===dayOf(now,tz)?'':' '+dfmt(dayOf(e[0],tz),{weekday:'long'})} (${ft(e[1])})`;
+ $('tideNow').textContent=h==null||!nx?'':`Now ${ft(h)} and ${nx[2]==='H'?'rising':'falling'}. Next ${say(nx)}${after?', then '+say(after):''}.`;
+ $('tideL').hidden=!G.list;
+ if(G.list)$('tideSt').innerHTML=G.list.map(x=>`<option value="${esc(x[0])}"${x[0]===G.st?' selected':''}>${esc(x[1])} (${miles(x[2])})</option>`).join('');
+ $('tideN').textContent=G.st?`NOAA prediction, in ${us()?'feet':'meters'} above mean lower low water (the zero on US charts).${G.est?' Only the highs and lows are published here, so the curve between them is an estimate.':''} Wind and pressure can change the real level.`
+  :`Sea level model at a point ${miles(G.far)} away, in ${us()?'feet':'meters'} from mean sea level. A rough guide only: check local tide tables.`;
+ const n=Math.max(4,...D.time.map(d=>G.ext.filter(e=>dayOf(e[0],tz)===d).length));
+ $('tideD').innerHTML=`<table><tbody>${D.time.map(d=>{const E=G.ext.filter(e=>dayOf(e[0],tz)===d);
+  return `<tr class="${d===S.date?'pick':''}"><th class="name"><button class="linkb" id="td-${d}" data-date="${d}">${dfmt(d,{weekday:'short',month:'short',day:'numeric'})}</button></th>${[...Array(n).keys()].map(i=>E[i]?`<td>${E[i][2]==='H'?'High':'Low'} ${clock(E[i][0],tz)}<small>${ft(E[i][1])}</small></td>`:'<td></td>').join('')}</tr>`}).join('')}</tbody></table>`;
+ tideChart(G,D);
+}
+function level(G,t){const i=G.pts.findIndex(p=>p[0]>t);if(i<1)return null;const a=G.pts[i-1],b=G.pts[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}
+function tideChart(G,D){
+ const el=$('tide'),W=el.clientWidth,H=340,L=42,R=10,T=70,B=56,tz=D.tz;if(!W)return;
+ const n=S.td||(W<700?1:3);for(const k of[1,3,10])$('td'+k).setAttribute('aria-pressed',k===n);
+ const first=D.time.indexOf(S.date),from=n===10?0:Math.min(first,D.time.length-n),days=D.time.slice(from,from+n);
+ const edge=[...days,nextDay(days.at(-1))].map(d=>at(d,0,tz)),t0=edge[0],t1=edge.at(-1);
+ const P=G.pts.filter(p=>p[0]>=t0-HR&&p[0]<=t1+HR),E=G.ext.filter(e=>e[0]>=t0&&e[0]<=t1);
+ if(P.length<2){el.innerHTML='<p>No tide data for these days.</p>';return}
+ const cv=v=>us()?v:v*.3048,vs=[...P,...E].map(p=>cv(p[1])),lo=Math.min(0,...vs),hi=Math.max(...vs,lo+(us()?1:.3));
+ const x=t=>L+(W-L-R)*(t-t0)/(t1-t0),y=v=>H-B-(H-T-B)*(v-lo)/(hi-lo);
+ const raw=(hi-lo)/4,p10=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*p10).find(k=>k>=raw*.999);
+ let s='';
+ for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`;
+ const dw=(W-L-R)/n,hr=dw>=700?3:dw>=230?6:dw>=110?12:0;
+ days.forEach((d,i)=>{
+  if(i)s+=`<line x1="${x(edge[i])}" x2="${x(edge[i])}" y1="8" y2="${H-24}" stroke="var(--range)"/>`;
+  s+=`<text class="k" x="${(x(edge[i])+x(edge[i+1]))/2}" y="18" text-anchor="middle"${d===S.date?' font-weight="600"':''}>${dfmt(d,dw>120?{weekday:'long',month:'short',day:'numeric'}:{weekday:dw>40?'short':'narrow'})}</text>`;
+  if(hr)for(let h=hr;h<24;h+=hr){const q=x(at(d,h,tz));s+=`<line x1="${q}" x2="${q}" y1="${H-24}" y2="${H-19}" stroke="var(--mute)"/><text x="${q}" y="${H-5}" text-anchor="middle">${h===12?'Noon':(h+11)%12+1+(h<12?' AM':' PM')}</text>`}
+ });
+ const line=P.map((p,i)=>`${i?'L':'M'}${x(p[0]).toFixed(1)} ${y(cv(p[1])).toFixed(1)}`).join('');
+ s+=`<g clip-path="url(#tclip)"><path d="${line}L${x(P.at(-1)[0])} ${y(lo)}L${x(P[0][0])} ${y(lo)}Z" fill="var(--cold)" fill-opacity=".13"/><path d="${line}" fill="none" stroke="var(--cold)" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+ const now=Date.now();
+ if(now>t0&&now<t1){const q=x(now);s+=`<line x1="${q}" x2="${q}" y1="38" y2="${y(lo)}" stroke="var(--hot)" stroke-width="2"/><text x="${q+(q>W-60?-6:6)}" y="38" text-anchor="${q>W-60?'end':'start'}" style="fill:var(--hot);font-weight:600">Now</text>`}
+ const room=dw/4;
+ for(const e of E){const q=x(e[0]),v=y(cv(e[1])),up=e[2]==='H',tx=Math.min(W-R-30,Math.max(L+30,q));
+  s+=`<circle cx="${q}" cy="${v}" r="4" fill="var(--cold)" stroke="var(--bg)" stroke-width="2"/>`;
+  if(room>=62)s+=`<text class="v" x="${tx}" y="${v+(up?-25:20)}" text-anchor="middle">${ft(e[1])}</text><text x="${tx}" y="${v+(up?-10:35)}" text-anchor="middle">${clock(e[0],tz)}</text>`}
+ el.innerHTML=`<svg role="img" aria-label="Tide height through time; the table below lists every high and low"><defs><clipPath id="tclip"><rect x="${L}" y="0" width="${W-L-R}" height="${H}"/></clipPath></defs>${s}<g id="tcur" hidden><line y1="30" y2="${H-24}" stroke="var(--ink)"/><circle r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/></g></svg><div id="tideTip" hidden></div>`;
+ el.onpointermove=el.onpointerdown=ev=>{
+  const px=ev.clientX-el.getBoundingClientRect().left,t=t0+(px-L)/(W-L-R)*(t1-t0),v=t>=t0&&t<=t1?level(G,t):null,g=$('tcur'),b=$('tideTip');
+  b.hidden=v==null;g.toggleAttribute('hidden',v==null);if(v==null)return;
+  g.firstChild.setAttribute('x1',px);g.firstChild.setAttribute('x2',px);g.lastChild.setAttribute('cx',px);g.lastChild.setAttribute('cy',y(cv(v)));
+  b.innerHTML=`<strong>${ft(v)}</strong> ${dfmt(dayOf(t,tz),{weekday:'short'})} ${clock(t,tz)}`;
+  b.style.left=Math.min(W-b.offsetWidth,Math.max(0,px-b.offsetWidth/2))+'px';b.style.top='-8px'};
+ el.onpointerleave=()=>{$('tideTip').hidden=true;$('tcur').setAttribute('hidden','')};
+}
+$('tideSt').onchange=e=>{S.tide[S.sel]=e.target.value;draw()};
+let tideW=0;new ResizeObserver(()=>{const w=$('tide').clientWidth;if(w&&w!==tideW){tideW=w;const D=S.data[S.sel];if(tideG&&D&&S.tab==='tide'&&!$('tideB').hidden)tideChart(tideG,D)}}).observe($('tide'));
 
 /* ---------- search ---------- */
 const ST={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
@@ -768,23 +904,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hits('')});
 let gone=null;
 document.addEventListener('click',e=>{
  if(!e.target.closest('.find'))hits('');
- const t=e.target.closest('[data-hit],[data-del],[data-loc],[data-met],[data-date],[data-undo],[data-mm]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-hit],[data-del],[data-loc],[data-met],[data-date],[data-undo],[data-mm],[data-tab],[data-td]');if(!t)return;const d=t.dataset;
  if(d.hit)return add(found[d.hit]);
  if(d.undo){if(gone){S.locs.splice(gone.i,0,gone.l);S.sel=gone.l.id;gone=null}$('msg').textContent='';draw();return void loadAll()}
  if(d.del){const i=S.locs.findIndex(l=>l.id===d.del);gone={i,l:S.locs[i]};S.locs.splice(i,1);
-  $('msg').innerHTML=`Removed ${esc(gone.l.n)}. <button class="linkb" data-undo="1">Undo</button>`;return draw()}
+  $('msg').innerHTML=`Removed ${esc(gone.l.n)}. <button class="linkb" data-undo="1">Undo</button>`;draw();return void loadAll()}
  if(d.loc)S.sel=d.loc;
  if(d.date)S.date=d.date;
  if(d.met)S.met=d.met;
  if(d.mm)S.mm=d.mm;
+ if(d.tab)S.tab=d.tab;
+ if(d.td)S.td=+d.td;
  draw();
+ if(d.tab&&d.met){$('t-'+d.tab).focus({preventScroll:true});$('tabs').scrollIntoView({block:'start'})}
+ if(d.loc)loadAll();
 });
 document.addEventListener('change',e=>{const w=e.target.dataset?.w;if(w){S.w[w]=+e.target.value;draw()}});
 const step=n=>{const t=S.data[S.sel]?.time,i=t?.indexOf(S.date)+n;if(t?.[i]){S.date=t[i];draw()}};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('mi').onchange=e=>{S.mi=+e.target.value;draw()};
 $('us').onclick=()=>{S.unit='us';draw()};$('si').onclick=()=>{S.unit='si';draw()};
-$('refresh').onclick=()=>{grids.clear();boats.clear();loadAll(true)};
+$('refresh').onclick=()=>{grids.clear();boats.clear();tides.clear();store.clear();loadAll(true)};
 setInterval(()=>loadAll(),5*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
 draw();loadAll();
