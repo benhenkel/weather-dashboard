@@ -162,6 +162,15 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 #sumD .bw{display:block!important;font-weight:600}#sumD .bw::before{content:none!important}
 #dayN,#best,#scoreN{max-width:none}@media(max-width:900px){#sumD .su{display:block!important}#sumD .su::before{content:none!important}}#rbar{margin:8px 0}#rbar[hidden],.seg[hidden],.chips[hidden]{display:none}#rtime{font-variant-numeric:tabular-nums}
 #lims{gap:8px 16px}#lims label{font-size:14px}
+.lp-b2{filter:brightness(1.7) contrast(1.08)}.ring.lit{border-color:#fff!important}
+.stn svg{position:absolute;inset:0;width:64px;height:64px;overflow:visible}.stn path,.stn circle,.bk path,.bk circle{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}.stn .fl,.bk .fl{fill:var(--ink);stroke-width:.8}.stn .dot,.bk .dot{fill:var(--bg)}
+.stn .halo path,.stn .halo circle{stroke:var(--bg);stroke-width:5;opacity:.85}.bk .halo{display:none}
+.stn b{position:absolute;right:39px;font:700 13px/1 "Barlow Semi Condensed",system-ui,sans-serif;text-shadow:0 0 2px var(--bg),0 0 2px var(--bg),0 0 4px var(--bg),0 0 4px var(--bg)}.stn b{white-space:nowrap}.stn.calm b{right:43px}.stn.calm .wv{right:43px}.stn.east b{right:auto;left:40px}.stn .tt{top:18px;color:var(--obs-t)}.stn .td{top:32px;color:var(--obs-d)}.stn .wv{top:46px;color:var(--obs-w)}
+.stn:focus-visible{outline:2px solid var(--ink);outline-offset:-10px;border-radius:50%}
+.bk{display:inline-flex;align-items:center;margin-right:12px}.bk svg{width:52px;height:34px;margin-right:2px}
+.stp .leaflet-popup-content-wrapper,.stp .leaflet-popup-tip{background:var(--bg);color:var(--ink)}.stp .leaflet-popup-content{margin:10px 26px 10px 14px;font:14px/1.45 "Barlow Semi Condensed",system-ui,sans-serif}.stp span{color:var(--mute)}.stp a.leaflet-popup-close-button{color:var(--ink)}
+:root{--obs-t:#b3261e;--obs-d:#1b6b2f;--obs-w:#0b57a4}@media(prefers-color-scheme:dark){:root{--obs-t:#ff9a8f;--obs-d:#7fdc95;--obs-w:#8ec5ff}}
+#now{margin:6px 0 10px;padding:8px 14px;background:var(--card);border-radius:14px;font-size:15px;line-height:1.5;max-width:none;width:fit-content}#now[hidden]{display:none}#now strong{font-size:22px;margin:0 6px 0 4px;vertical-align:-1px}#now small{display:block;color:var(--mute);font-size:13px}#now .linkb{font-size:13px}
 </style>
 </head>
 <body>
@@ -175,6 +184,7 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 <div id="shareBar" role="status"></div>
 <div id="msg" role="status"></div>
 <div id="alerts" role="status"></div>
+<p id="now" hidden></p>
 <div id="sum" hidden><h2 id="sumT"></h2><span id="sumN" hidden></span><p id="sumP"></p><div id="sumD"></div></div>
 <details data-keep="locs" id="locs"><summary>Your locations<span id="locN"></span></summary><div class="scroll" id="over"></div></details>
 <p class="mute" id="stamp"></p>
@@ -225,11 +235,13 @@ header .btn,.find input{border-color:transparent;background:var(--card);box-shad
 <p>The boating score covers 7 AM to 7 PM. It starts from whichever is worst that day: wind, gusts, seas or thunderstorm risk. Thunderstorms count when a model or NWS forecasts them: one source holds the score to 5, two or more to 3. It then takes off up to 1.5 points for steep waves close together, up to 2 for rain and up to 2 for a high below 60°F (16°C). It starts out set for a boat under 20 ft: 15 kt wind holds the score to 4 at best, 20 kt gusts or 3 ft (0.9 m) inshore seas to 3, and 3 ft offshore seas to 5. Your own limits, under Boating, stretch or tighten those cutoffs. 9 to 10 is great, 7 to 8 good, 5 to 6 fair, 3 to 4 poor and 0 to 2 bad. It does not know about fog, currents, official warnings or your experience.</p>
 <p>The best time is the highest-scoring stretch of at least 3 hours between sunrise and sunset, using the same score. The card shows it for inshore water. The tide is shown beside it but does not change the score.</p>
 <p>Alerts come from the National Weather Service for the place you picked and for both boating pins, and are checked every 5 minutes while the page is open. Alerts are for the US only. "Measured now" readings come from NOAA buoys and shore stations within 50 nautical miles of each pin (20 for inshore waves), from the past 3 hours. The radar is the NWS mosaic of the past 90 minutes, not a forecast.</p>
+<p>Right now, at the top, is a real reading from the closest airport weather station, not a forecast. Current conditions on the map are the latest reports from airport weather stations, usually less than an hour old, plus NOAA buoys and shore stations, which arrive more slowly.</p>
+<p>The satellite views come from the GOES East and West weather satellites and cover the Americas. Band 2 is ordinary visible light, sharp but only useful in daylight. Band 13 is infrared, which shows how cold the cloud tops are, so it works at night: gray is warm ground, sea or low cloud, and colors mark the cold tops of tall clouds and storms. Low cloud and fog are hard to see in it, and in bitter cold the ground itself can show up in color.</p>
 <p>Wave models work in blocks of roughly 5 to 15 miles. They do not capture small bays, inlets, passes or bars, where tide and shallow water can make waves much steeper.</p>
 <p>The Tides tab lists NOAA stations within 5 miles of the place you picked. A few are far up tidal rivers, where the water rises and falls but is fresh. US tides are NOAA's official predictions for the station named, in height above mean lower low water, the zero used on US charts. They allow for the moon and sun but not the weather: strong wind or low pressure can push the water well above or below them. Tides can differ a lot a few miles away or up a river. Outside the US, places within about 10 miles of the sea use a sea level model with an 8 km grid, measured from mean sea level, and are only a rough guide.</p>
 <p>NBM is the US National Weather Service's own blend. It is off by default because it already contains several of these models and would count them twice. HRRR and NBM cover only the US area.</p>
 <p>Wind and gusts are the day's peak. Dewpoint and cloud cover are 24-hour averages. Sun hours are estimated from sunlight strength, so they can look high on days with thin cloud. Chance of precipitation comes from each center's ensemble runs, and is blank where a model has none of its own.</p>
-<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. US tides from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a>. Official forecast from the <a href="https://www.weather.gov/">National Weather Service</a>. Station highs and lows from the <a href="https://www.rcc-acis.org/">Regional Climate Centers</a>, buoy readings from the <a href="https://www.ndbc.noaa.gov/">National Data Buoy Center</a>, dewpoint and wind from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></details></footer>
+<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. US tides from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a>. Official forecast from the <a href="https://www.weather.gov/">National Weather Service</a>. Station highs and lows from the <a href="https://www.rcc-acis.org/">Regional Climate Centers</a>, buoy readings from the <a href="https://www.ndbc.noaa.gov/">National Data Buoy Center</a>, dewpoint and wind from the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Station reports from NOAA, with airport reports through <a href="https://www.arcgis.com/">Esri</a>. Satellite pictures from <a href="https://nowcoast.noaa.gov/">NOAA nowCOAST</a> and <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></details></footer>
 </main>
 <script>
 {
@@ -306,6 +318,7 @@ $('share').onclick=async()=>{
 };
 const save=()=>{if(shared)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 if(!S.autoSet){S.auto=true;S.autoSet=1} // weighting by past accuracy starts on; turning it off afterwards sticks
+if(S.radar&&!['obs','rain','b2','b13'].includes(S.radar))S.radar='rain';
 const wt=m=>S.w[m.id]??m.w, us=()=>S.unit==='us';
 
 /* ---------- units ---------- */
@@ -584,6 +597,7 @@ async function normal(l,days){
 }
 // Plain-language outlook from the blend: today and the four days after it.
 function summary(){
+ rightNow();
  const l=cur(),D=l&&S.data[l.id];$('sum').hidden=!D;if(!D)return;
  const now=new Intl.DateTimeFormat('en-CA',{timeZone:D.tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const from=Math.max(0,D.time.indexOf(now));
@@ -666,8 +680,8 @@ function detail(l,D){
  track(l,D,cols,i);
  const m=M[S.met];
  $('metT').textContent=`${m.n} over the next ${D.time.length} days, ${l.n}`;
- const rd=S.tab==='map'&&!!REGION(l),on=rd&&S.radar;
- $('chips').innerHTML=(rd?`<button class="btn" id="m-radar" data-radar="1" aria-pressed="${!!on}">Rain radar</button>`:'')+SHOWN.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met&&!on}">${q.n}</button>`).join('');
+ const on=S.tab==='map'&&loopOf(l);
+ $('chips').innerHTML=(S.tab!=='map'?'':Object.entries(LOOPS).filter(x=>x[1].on(l)).map(([k,x])=>`<button class="btn" id="m-${k==='rain'?'radar':k}" data-radar="${k}" aria-pressed="${k===on}">${x.n}</button>`).join(''))+SHOWN.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met&&!on}">${q.n}</button>`).join('');
  put('tab2',`<table>${head('Day',false)}<tbody>${D.time.map((d,j)=>row(m,j,dfmt(d,{weekday:'short',month:'short',day:'numeric'}),d===S.date?'pick':'',DIRK[m.k])).join('')}</tbody></table>`);
  if(S.tab==='days')chart(D);
 }
@@ -744,7 +758,7 @@ const loadLibs=()=>libs??=LIBS.reduce((q,[src,h])=>q.then(()=>new Promise((ok,no
 function tiles(){
  // Blending keeps roads and place names readable through the shading.
  if(map)map.getPane('overlayPane').style.mixBlendMode=darkq.matches?'screen':'multiply';
- for(const m of[map,bmap])if(m){try{m.base?.remove();m.base=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+(darkq.matches?'dark':'positron'),attributionControl:false}).addTo(m);
+ for(const m of[map,bmap])if(m){try{m.base?.remove();m.base=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+(darkq.matches?'dark':'positron'),attributionControl:false}).addTo(m);if(m===map&&names)m.getPane('overlayPane').style.mixBlendMode='normal';
   if(m===bmap){const q=m.base.getMaplibreMap();q.on('load',()=>q.setPaintProperty('water','fill-color',darkq.matches?'#1d4a66':'#b9daec'))}}catch{m.base=null}} // no WebGL: numbers still show
 }
 const newMap=(el,o)=>{const m=L.map(el,{zoomSnap:0,scrollWheelZoom:false,maxZoom:14,...o});m.attributionControl.setPrefix(false).addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');return m};
@@ -768,8 +782,8 @@ function mapUI(l,D){
  $('prev').disabled=i<=0;$('next').disabled=i>=D.time.length-1;
  $('mi').innerHTML=AREAS.map(a=>`<option value="${a}"${a===S.mi?' selected':''}>${us()?a+' mi':Math.round(a*1.609/10)*10+' km'} wide</option>`).join('');
  $('mmods').innerHTML=[{id:'blend',n:'Blend'},...GRID_MODELS.filter(o=>D.m[o.id])].map(o=>`<button class="btn" id="mm-${o.id}" data-mm="${o.id}" aria-pressed="${o.id===S.mm}"${o.id==='blend'||has(o.id)?'':' disabled title="No '+m.n+' from this model for this day"'}>${o.n}</button>`).join('');
- const R=S.radar&&!!REGION(l);if(R)$('mapT').textContent=`Rain radar near ${l.n}`;
- $('mbar').querySelector('.seg').hidden=$('mmods').hidden=R;$('rbar').hidden=!R;
+ const R=!!loopOf(l);if(R)$('mapT').textContent=`${LOOPS[S.radar].n} near ${l.n}`;
+ $('mbar').querySelector('.seg').hidden=$('mmods').hidden=R;$('rbar').hidden=!R||S.radar==='obs';
  drawMap(l,D);
 }
 async function drawMap(l,D){
@@ -787,10 +801,13 @@ async function drawMap(l,D){
  const k=S.met,A=area(l),place=[l.id,S.mi,el.clientWidth].join('|');
  map.invalidateSize(); // it may have been hidden behind another tab
  if(map.place!==place){map.place=place;map.fitBounds(A.b,{animate:false,padding:[0,0]})}
- if(S.radar&&REGION(l)){
-  lastKey='';wipe();L.marker([l.lat,l.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',iconSize:[52,52]})}).addTo(pts);
-  $('mleg').innerHTML='Light<i id="ramp" style="background:linear-gradient(90deg,#04e9e7,#0300f4,#02fd02,#008e00,#fdf802,#fd9500,#fd0000,#bc0000)"></i>Heavy';
-  $('mnote').textContent=`National Weather Service radar, past 90 minutes. The ring marks ${l.n}.`;return radar(l)}
+ const kind=loopOf(l);
+ if(kind==='obs'){lastKey='';radarOff();return obs(l)}
+ if(kind){
+  lastKey='';wipe();L.marker([l.lat,l.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:kind==='rain'?'ring':'ring lit',iconSize:[52,52]})}).addTo(pts);
+  const bar=c=>`<i id="ramp" style="background:linear-gradient(90deg,${c})"></i>`,tz=S.data[l.id].tz,now=Date.now(),sun=sunTimes(l,dayOf(now,tz),tz),night=sun&&(now<sun[0]||now>sun[1]);
+  $('mleg').innerHTML=kind==='rain'?'Light'+bar('#04e9e7,#0300f4,#02fd02,#008e00,#fdf802,#fd9500,#fd0000,#bc0000')+'Heavy':kind==='b2'?'Clear'+bar('#222,#777,#fff')+'Thick cloud or snow':'Warm, clear or low cloud'+bar('#464646,#989898 26%,#c1c1c1 39%,#00cce3 42%,#00007d 48%,#009530 54%,#4dff00 61%,#ffe600 67%,#ff1a00 74%,#4d0000 80%,#818181 87%,#d959b4 93%,#fff')+'Coldest, tallest storm clouds';
+  $('mnote').textContent=(kind==='b2'?(night?`It is dark in ${l.n} now, so this view is black until sunrise. Infrared works at night. `:'What you would see from space, in daylight only. '):kind==='b13'?'Cloud-top temperature, day and night. Runs about 30 to 50 minutes behind. ':'')+`${loopSrc(kind,l).by}, past 90 minutes. The ring marks ${l.n}.`;return radar(l,kind)}
  radarOff();
  const key=[l.id,S.mi,A.nx,A.ny,k].join('|');lastKey=key;
  let G=grids.get(key)??store.get('map|'+key);
@@ -809,39 +826,185 @@ async function drawMap(l,D){
  }
  $('mstate').textContent='';paint(G.A,D,G,k);
 }
-// Rain radar: the National Weather Service mosaic for each part of the country, about the past 90 minutes.
+// Moving pictures on the map: rain radar and two GOES satellite bands, each about the past 90 minutes.
 const REGION=l=>!inUS(l.lat,l.lon)?null:l.lon>0?'guam':l.lat>50?'alaska':l.lon<-140?'hawaii':l.lat<21&&l.lon>-72?'carib':'conus';
-let radarKey='',radarF=[],radarT,radarI=0,radarOn=!matchMedia('(prefers-reduced-motion: reduce)').matches,radarMove;
-function radarOff(){clearTimeout(radarT);for(const f of radarF)f.o.remove();radarF=[];radarKey=''}
+const GOES=l=>l.lon<-25&&Math.abs(l.lat)<62; // what the two satellites can see
+const GIBS='https://gibs.earthdata.nasa.gov/',NOWC='https://nowcoast.noaa.gov/geoserver/satellite/goes_visible_imagery/ows?service=WMS&';
+const LOOPS={obs:{n:'Current conditions',on:()=>true},rain:{n:'Rain radar',on:l=>!!REGION(l)},b2:{n:'Satellite (Band 2)',on:GOES},b13:{n:'Infrared (Band 13)',on:GOES}};
+const loopOf=l=>S.radar&&LOOPS[S.radar]?.on(l)?S.radar:'';
+// NASA's copy fills in more slowly, so it is used for Band 13, which NOAA's map does not carry, and for Band 2 where NOAA's stops.
+function loopSrc(k,l){
+ if(k==='rain'){const g=REGION(l);return{u:`https://opengeo.ncep.noaa.gov/geoserver/${g}/${g}_bref_qcd/ows?service=WMS&`,y:g+'_bref_qcd',by:'National Weather Service radar'}}
+ if(k==='b2'&&l.lat>12&&l.lat<49.5&&l.lon<-55&&l.lon>-178)return{u:NOWC,y:'goes_visible_imagery',by:'GOES satellite, from NOAA'};
+ return{u:GIBS+'wms/epsg3857/best/wms.cgi?service=WMS&',y:`GOES-${l.lon<-105?'West':'East'}_ABI_${k==='b2'?'Band2_Red_Visible_1km':'Band13_Clean_Infrared'}`,gibs:true,by:'GOES satellite, from NASA'};
+}
+async function loopTimes(q){
+ const get=async u=>(await fetch(u,{signal:AbortSignal.timeout(20e3)})).text();
+ if(!q.gibs)return((await get(q.u+'version=1.3.0&request=GetCapabilities')).match(/<Dimension name="time"[^>]*>([^<]+)</)?.[1]||'').split(',').map(t=>Date.parse(t.trim())).filter(t=>t);
+ const iso=t=>new Date(t).toISOString().slice(0,19)+'Z',x=await get(`${GIBS}wmts/epsg3857/best/1.0.0/${q.y}/default/GoogleMapsCompatible_Level6/all/${iso(Date.now()-4*HR)}--${iso(Date.now())}.xml`),T=[];
+ for(const p of(x.match(/<Domain>([^<]+)</)?.[1]||'').split(',')){const[a,b]=p.split('/').map(t=>Date.parse(t));if(a)for(let t=a;t<=(b||a)&&T.length<60;t+=6e5)T.push(t)}
+ return T;
+}
+let radarKey='',radarF=[],radarT,radarI=0,radarOn=!matchMedia('(prefers-reduced-motion: reduce)').matches,radarMove,names;
+function radarOff(){clearTimeout(radarT);for(const f of radarF)f.o.remove();radarF=[];radarKey='';namesOff()}
+function namesOff(){names?.remove();names=null;if(map)map.getPane('overlayPane').style.mixBlendMode=darkq.matches?'screen':'multiply'}
+// A satellite picture hides the map, so borders, shores and place names are drawn again on top of it.
+let nameStyle;
+async function namesOn(){
+ map.getPane('overlayPane').style.mixBlendMode='normal';
+ if(names)return;
+ const hold=names={remove(){}};
+ try{
+  nameStyle??=await getJSON('https://tiles.openfreemap.org/styles/positron').then(j=>{
+   const src=j.layers.find(q=>q['source-layer']==='place').source,line=(id,layer,filter,color,w)=>({id,type:'line',source:src,'source-layer':layer,filter,paint:{'line-color':color,'line-width':w,'line-opacity':.75}});
+   return{...j,layers:[line('n-shore','water',['==','class','ocean'],'#ffd84d',.9),line('n-lake','water',['==','class','lake'],'#ffd84d',.5),line('n-border','boundary',['all',['<=','admin_level',4],['!=','maritime',1]],'#ffffff',.9),
+    ...j.layers.filter(q=>q.type==='symbol'&&q['source-layer']==='place').map(q=>({...q,paint:{...q.paint,'text-color':'#ffffff','text-halo-color':'#000000','text-halo-width':1.4,'text-halo-blur':.5}}))]}});
+  if(names!==hold)return;
+  if(!map.getPane('names')){const e=map.createPane('names');e.style.zIndex=450;e.style.pointerEvents='none'}
+  names=L.maplibreGL({style:nameStyle,pane:'names',attributionControl:false}).addTo(map);
+ }catch{if(names===hold)names=null}
+}
+// The newest pictures can be listed before they are filled in; those come back empty.
+function blank(img){
+ try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>20)n++;return n<58}catch{return false}
+}
 function radarStep(){
  clearTimeout(radarT);const ready=radarF.filter(f=>f.ok);if(!ready.length)return;
  if(!ready[radarI])radarI=ready.length-1;
- const f=ready[radarI];for(const q of radarF)q.o.setOpacity(q===f?.85:0);
- const D=S.data[S.sel];$('rtime').textContent=clock(f.t,D.tz)+(f===radarF.at(-1)?' (latest)':'');
+ const f=ready[radarI],full=S.radar==='rain'?.85:1;for(const q of radarF)q.o.setOpacity(q===f?full:0);
+ const D=S.data[S.sel];$('rtime').textContent=clock(f.t,D.tz)+(f===ready.at(-1)?' (latest)':'');
  $('rplay').textContent=radarOn?'Pause':'Play';
  if(radarOn&&S.tab==='map'&&S.radar)radarT=setTimeout(()=>{radarI=(radarI+1)%ready.length;radarStep()},f===ready.at(-1)?1800:450);
 }
 $('rplay').onclick=()=>{radarOn=!radarOn;if(!radarOn)radarI=radarF.filter(f=>f.ok).length-1;radarStep()};
-async function radar(l){
- const g=REGION(l),u=`https://opengeo.ncep.noaa.gov/geoserver/${g}/${g}_bref_qcd/ows?service=WMS&`;
+async function radar(l,kind){
+ const q=loopSrc(kind,l),what=kind==='rain'?'radar':'satellite picture';
  const b=map.getBounds(),A=L.CRS.EPSG3857.project(b.getSouthWest()),B=L.CRS.EPSG3857.project(b.getNorthEast()),box=[A.x,A.y,B.x,B.y].map(Math.round).join();
- const key=[g,box,Math.floor(Date.now()/3e5)].join('|');if(key===radarKey)return radarStep();
- radarKey=key;$('mstate').textContent='Loading radar…';
+ kind==='rain'?namesOff():namesOn();
+ const key=[q.y,box,Math.floor(Date.now()/3e5)].join('|');if(key===radarKey)return radarStep();
+ // Pictures of another kind come off right away; the same kind stays until its replacement arrives.
+ if(radarKey&&radarKey.split('|')[0]!==q.y){clearTimeout(radarT);for(const f of radarF)f.o.remove();radarF=[];$('rtime').textContent=''}
+ radarKey=key;$('mstate').textContent=`Loading ${what}…`;
  try{
-  const x=await(await fetch(u+'version=1.3.0&request=GetCapabilities',{signal:AbortSignal.timeout(20e3)})).text(),all=(x.match(/<Dimension name="time"[^>]*>([^<]+)</)?.[1]||'').split(',').map(t=>Date.parse(t.trim())).filter(t=>t);
+  const all=await loopTimes(q);
   if(radarKey!==key)return;
-  const end=all.at(-1);if(!end||Date.now()-end>2*HR)throw Error('no recent radar');
-  const want=[...Array(9).keys()].map(i=>end-(8-i)*6e5*1.125),T=[...new Set(want.map(w=>all.reduce((a,t)=>Math.abs(t-w)<Math.abs(a-w)?t:a)))];
+  const end=all.at(-1);if(!end||Date.now()-end>3*HR)throw Error('nothing recent');
+  const T=q.gibs?all.slice(-11):[...new Set([...Array(9).keys()].map(i=>end-(8-i)*6e5*1.125).map(w=>all.reduce((a,t)=>Math.abs(t-w)<Math.abs(a-w)?t:a)))];
   const z=map.getSize(),k=Math.min(1.5,devicePixelRatio||1),old=radarF;clearTimeout(radarT);radarI=1e9;
+  let left=T.length;
+  const settle=f=>{left--;if(!radarF.includes(f))return;
+   if(f.ok){$('mstate').textContent='';for(const o of old)o.o.remove();const ready=radarF.filter(x=>x.ok);if(ready.at(-1)===f||ready.length===1){radarI=1e9;radarStep()}}
+   else if(!left&&!radarF.some(x=>x.ok)){for(const o of old)o.o.remove();$('rtime').textContent='';radarKey='';$('mstate').textContent=`The ${what} did not load. Select Refresh to try again.`}};
   radarF=T.map(t=>{const f={t,ok:false};
-   f.o=L.imageOverlay(u+new URLSearchParams({version:'1.1.1',request:'GetMap',layers:g+'_bref_qcd',styles:'',format:'image/png',transparent:'true',srs:'EPSG:3857',width:Math.round(z.x*k),height:Math.round(z.y*k),bbox:box,time:new Date(t).toISOString()}),b,{opacity:0,interactive:false,alt:''});
-   f.o.on('load',()=>{f.ok=true;if(!radarF.includes(f))return;$('mstate').textContent='';for(const q of old)q.o.remove();if(radarF.at(-1)===f||radarF.filter(q=>q.ok).length===1){radarI=1e9;radarStep()}});
-   f.o.on('error',()=>{if(radarF.includes(f)&&radarF.at(-1)===f&&!radarF.some(q=>q.ok))$('mstate').textContent='The radar picture did not load. Select Refresh to try again.'});
-   f.o.addTo(map);return f});
- }catch{if(radarKey===key){radarKey='';$('mstate').textContent='The radar is not available right now. Select Refresh to try again.'}}
+   f.o=L.imageOverlay(q.u+new URLSearchParams({version:'1.1.1',request:'GetMap',layers:q.y,styles:'',format:'image/png',transparent:'true',srs:'EPSG:3857',width:Math.round(z.x*k),height:Math.round(z.y*k),bbox:box,time:new Date(t).toISOString().slice(0,19)+'Z'}),b,{opacity:0,interactive:false,alt:'',className:'lp-'+kind,crossOrigin:q.gibs?'anonymous':false});
+   f.o.on('load',()=>{f.ok=!q.gibs||!blank(f.o.getElement());settle(f)});f.o.on('error',()=>settle(f));
+   return f});
+  for(const f of radarF)f.o.addTo(map);
+ }catch{if(radarKey===key){radarKey='';$('mstate').textContent=`The ${what} is not available right now. Select Refresh to try again.`}}
+}
+// Current conditions: the latest airport reports (Esri's hourly-or-better copy of NOAA's METAR feed) plus NOAA buoys and shore stations.
+const METAR='https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/NOAA_METAR_current_wind_speed_direction_v1/FeatureServer/0/query?',BUOYS='https://mapservices.weather.noaa.gov/vector/rest/services/obs/surface_obs/MapServer/60/query?';
+let obsKey='',obsGot=null,obsOpen='';
+const cap=t=>t&&(t=t.trim())?t[0].toUpperCase()+t.slice(1):'';
+const AIRF='ICAO,OBS_DATETIME,STATION_NAME,ELEVATION,TEMP,DEW_POINT,WIND_DIRECT,WIND_SPEED,WIND_GUST,WIND_CHILL,HEAT_INDEX,VISIBILITY,SKY_CONDTN,WEATHER',num=v=>v==null||v>=9999||v<=-999?null:+v;
+const askStations=(b,u,where,outFields)=>getJSON(u+new URLSearchParams({where,geometry:b.join(),geometryType:'esriGeometryEnvelope',inSR:4326,outSR:4326,outFields,returnGeometry:true,f:'json'})).then(j=>{if(!j.features)throw Error('no reports');return j.features});
+function airports(F){
+ const P=[],now=Date.now();
+ // This feed gives wind in km/h and visibility in meters, and marks a shifting wind as direction 0 (true north is 360).
+ for(const f of F){const x=f.attributes,k=num(x.WIND_SPEED),t=x.OBS_DATETIME;if(!f.geometry||now-t>95*6e4)continue;
+  const kt=k==null?null:Math.round(k/1.852),sky=x.SKY_CONDTN||'',wx=x.WEATHER||'';
+  P.push({id:x.ICAO,n:x.STATION_NAME||x.ICAO,lat:f.geometry.y,lon:f.geometry.x,t,el:num(x.ELEVATION),feel:num(x.HEAT_INDEX)??num(x.WIND_CHILL),T:num(x.TEMP),Td:num(x.DEW_POINT),kt,dir:kt&&!x.WIND_DIRECT?null:num(x.WIND_DIRECT),g:x.WIND_GUST?Math.round(x.WIND_GUST/1.852):0,vis:num(x.VISIBILITY)==null?null:x.VISIBILITY/1609.34,
+   sky:/Overcast|Obscured/.test(sky)?4:/Broken/.test(sky)?3:/Scattered/.test(sky)?2:/Few/.test(sky)?1:0,wx:/significant weather/.test(wx)?'':wx.toLowerCase()})}
+ return P;
+}
+async function obsLoad(b){
+ const q=(...x)=>askStations(b,...x),now=Date.now();
+ const[a,s]=await Promise.allSettled([
+  q(METAR,'1=1',AIRF),
+  q(BUOYS,"tblname<>'METAR'",'stationname,timeobs,temperature,dewpoint,winddir,windspeed,windgust,visibility,sst,waveheight')]);
+ if(a.status==='rejected'&&s.status==='rejected')throw a.reason;
+ const P=[];
+ P.push(...airports(a.value||[]));
+ for(const f of s.value||[]){const x=f.attributes,k=num(x.windspeed),t=x.timeobs;if(!f.geometry||now-t>150*6e4)continue;
+  const p={id:x.stationname,sea:true,n:/^\d+$/.test(x.stationname)?'NOAA buoy '+x.stationname:'Marine station '+x.stationname,lat:f.geometry.y,lon:f.geometry.x,t,T:num(x.temperature),Td:num(x.dewpoint),kt:k==null?null:Math.round(k),dir:num(x.winddir),g:Math.round(num(x.windgust)||0),vis:num(x.visibility),wt:num(x.sst),wv:num(x.waveheight),sky:-1};
+  if(p.kt!=null||p.T!=null||p.wv!=null||p.wt!=null)P.push(p)}
+ return{at:now,b,P,miss:a.status==='rejected'?'Airport reports':s.status==='rejected'?'Buoy reports':''};
+}
+// "Right now" at the top: the closest airport report, refreshed every 5 minutes. 500 ft of height counts like 10 miles.
+const nows=new Map();
+async function rightNow(){
+ const l=cur(),D=l&&S.data[l.id],el=$('now');if(!D){el.hidden=true;return}
+ let N=nows.get(l.id);
+ const show=()=>{
+  const p=N?.p;if(l.id!==S.sel)return;
+  el.hidden=!p||Date.now()-p.t>95*6e4;if(el.hidden){el.textContent='';return}
+  const mph=v=>v*1.15078,mi=p.mi,far=mi<1?'':`, ${Math.round(us()?mi:mi*1.609)} ${us()?(Math.round(mi)===1?'mile':'miles'):'km'} away`;
+  const wind=p.kt==null?'':p.kt<1?'Calm wind':`${p.dir==null?'Shifting wind':'Wind '+DIR[Math.round(p.dir/22.5)%16]} ${fmt('wind',mph(p.kt))}${p.g>p.kt?', gusts '+fmt('wind',mph(p.g),false):''}`;
+  el.innerHTML=`<b>Right now</b> <strong>${fmt('temp',p.T)}</strong> ${[p.feel!=null&&Math.abs(p.feel-p.T)>=3&&'Feels like '+fmt('temp',p.feel),p.wx&&esc(cap(p.wx)),['','A few clouds','Scattered clouds','Mostly cloudy','Overcast'][p.sky],wind,p.Td!=null&&'Dewpoint '+fmt('temp',p.Td),p.vis!=null&&p.vis<6&&'Visibility '+(us()?+p.vis.toFixed(1)+' mi':+(p.vis*1.609).toFixed(1)+' km')].filter(Boolean).join(' · ')}<small>${esc(p.n)}${far}, ${clock(p.t,D.tz)} · <button class="linkb" id="nowMap" data-tab="map" data-radar="obs">See nearby stations</button></small>`;
+ };
+ show();
+ if(document.hidden||N&&Date.now()-N.at<(N.bad?6e4:29e4))return;
+ nows.set(l.id,N={at:Date.now(),p:N?.p,bad:true});
+ try{
+  const w=.7,k=Math.max(.2,Math.cos(l.lat*Math.PI/180)),F=await askStations([l.lon-w/k,l.lat-w,l.lon+w/k,l.lat+w].map(x=>+x.toFixed(2)),METAR,'1=1',AIRF);
+  const p=airports(F).filter(p=>p.T!=null).map(p=>{const mi=Math.hypot((p.lon-l.lon)*k,p.lat-l.lat)*69;return{...p,mi,far:mi+(p.el!=null&&D.elev!=null?Math.abs(p.el-D.elev)*3.281/50:0)}}).filter(p=>p.mi<=40).sort((a,b)=>a.far-b.far)[0];
+  nows.set(l.id,N={at:Date.now(),p});show();
+ }catch{} // the last report stays until it is too old
+}
+// A standard station plot. The staff points to where the wind comes from; feathers add up to the speed in knots.
+function barb(p){
+ let h='';const c=32;
+ if(p.kt!=null&&p.kt<1)h=`<circle cx="${c}" cy="${c}" r="8.5"/>`;
+ else if(p.kt!=null&&p.dir!=null){
+  let k=Math.round(p.kt/5)*5,y=2,d=`M${c} ${c-5}V2`,flag='';const x=p.lat<0?-1:1,f=(w,u)=>{d+=`M${c} ${y}l${w*x} ${-u}`};
+  if(k===5)y=6.5;
+  for(;k>=50;k-=50){flag+=`<path class="fl" d="M${c} ${y}l${11*x} 3l${-11*x} 3z"/>`;y+=7.5}
+  for(;k>=10;k-=10){f(11,4);y+=4.5}
+  if(k)f(6,2.2);
+  h=`<g transform="rotate(${p.dir} ${c} ${c})"><path d="${d}"/>${flag}</g>`;
+ }
+ const sky=['','M32 32V27A5 5 0 0 1 37 32Z','M32 27A5 5 0 0 1 32 37Z','M32 32V27A5 5 0 1 1 27 32Z','M32 27A5 5 0 1 1 31.99 27Z'][p.sky]||'';
+ return`<svg viewBox="0 0 64 64" aria-hidden="true"><g class="halo">${h}</g>${h}${p.sea?`<path class="dot" d="M32 26.5L37.5 32L32 37.5L26.5 32Z"/>`:`<circle class="dot" cx="${c}" cy="${c}" r="5"/>`}<path class="fl" d="${sky}"/></svg>`;
+}
+const deg=v=>Math.round(conv('temp',v))+'°',kts=v=>`${v} kt (${Math.round(conv('wind',v*1.15078))} ${us()?'mph':'km/h'})`;
+function obsText(p,tz){
+ const w=p.kt==null?'':p.kt<1?'Calm':(p.dir==null?'Shifting wind, ':`Wind from ${DIR[Math.round(p.dir/22.5)%16]}, `)+kts(p.kt)+(p.g>p.kt?`, gusts ${kts(p.g)}`:'');
+ const rows=[p.wx&&cap(p.wx),w,p.T!=null&&`Temperature ${deg(p.T)}`+(p.Td!=null?`, dewpoint ${deg(p.Td)}`:''),p.sky>0&&['','A few clouds','Scattered clouds','Mostly cloudy','Overcast'][p.sky],
+  p.vis!=null&&p.vis<9.5&&`Visibility ${us()?+p.vis.toFixed(p.vis<3?1:0)+' mi':+(p.vis*1.609).toFixed(1)+' km'}`,p.wv!=null&&`Waves ${us()?p.wv.toFixed(1)+' ft':(p.wv*.3048).toFixed(1)+' m'}`,p.wt!=null&&`Water ${deg(p.wt)}`].filter(Boolean);
+ return`<strong>${esc(p.n)}</strong><br>${rows.map(esc).join('<br>')}<br><span>Reported ${clock(p.t,tz)}</span>`;
+}
+async function obs(l){
+ const v=map.getBounds(),w=[v.getWest(),v.getSouth(),v.getEast(),v.getNorth()],z=map.getSize(),tz=S.data[l.id].tz;
+ const key=[l.id,w.map(x=>x.toFixed(2)),z.x,z.y,us(),Math.floor(Date.now()/3e5)].join('|');if(key===obsKey)return;
+ let G=obsGot;const fits=G&&Date.now()-G.at<3e5&&w[0]>=G.b[0]&&w[1]>=G.b[1]&&w[2]<=G.b[2]&&w[3]<=G.b[3];
+ if(!fits){
+  if(!obsKey){wipe();$('mleg').textContent=$('mnote').textContent=''}
+  obsKey=key;$('mstate').textContent='Loading current conditions…';
+  const px=(w[2]-w[0])*.25,py=(w[3]-w[1])*.25;
+  try{G=await obsLoad([w[0]-px,Math.max(-85,w[1]-py),w[2]+px,Math.min(85,w[3]+py)].map(x=>+x.toFixed(3)))}
+  catch{if(obsKey===key){wipe();$('mleg').textContent=$('mnote').textContent='';$('mstate').textContent='Current conditions are not available right now. Select Refresh to try again.'}return}
+  if(obsKey!==key||S.radar!=='obs'||S.tab!=='map')return;
+  obsGot=G;
+ }
+ const open=obsOpen;wipe();obsOpen=open;obsKey=key;
+ L.marker([l.lat,l.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',iconSize:[52,52]})}).addTo(pts);
+ // Nearest stations first, skipping any that would sit on top of one already drawn.
+ const me=map.latLngToContainerPoint([l.lat,l.lon]),used=[];let n=0;
+ const Q=G.P.map(p=>({p,o:map.latLngToContainerPoint([p.lat,p.lon])})).filter(q=>q.o.x>14&&q.o.y>14&&q.o.x<z.x-14&&q.o.y<z.y-14).map(q=>({...q,d:Math.hypot(q.o.x-me.x,q.o.y-me.y)+(q.p.kt==null?60:0)})).sort((a,b)=>a.d-b.d);
+ for(const{p,o}of Q){
+  if(used.some(u=>Math.abs(u.x-o.x)<60&&Math.abs(u.y-o.y)<50))continue;used.push(o);n++;
+  const side=p.wv!=null?`<b class="wv">${us()?p.wv.toFixed(1)+' ft':(p.wv*.3048).toFixed(1)+' m'}</b>`:'';
+  const k=L.marker([p.lat,p.lon],{title:p.n,alt:p.n+', current conditions',icon:L.divIcon({className:'stn'+(p.kt&&p.dir>180&&p.dir<360?' east':p.kt===0?' calm':''),iconSize:[64,64],popupAnchor:[0,-8],html:barb(p)+(p.T!=null?`<b class="tt">${Math.round(conv('temp',p.T))}</b>`:'')+(p.Td!=null?`<b class="td">${Math.round(conv('temp',p.Td))}</b>`:'')+side})}).bindPopup(obsText(p,tz),{closeButton:true,autoPanPadding:[8,8],className:'stp',maxWidth:240});
+  k.on('popupopen',()=>{obsOpen=p.id});k.on('popupclose',()=>{if(obsKey===key)obsOpen=''});k.addTo(pts);
+  if(p.id===open){k.getPopup().options.autoPan=false;k.openPopup();k.getPopup().options.autoPan=true}
+ }
+ const s=(p,t)=>`<span class="bk">${barb({lat:1,sky:0,dir:90,...p})}${t}</span>`;
+ $('mleg').innerHTML=s({kt:5},'5 kt')+s({kt:10},'10')+s({kt:25},'25')+s({kt:50},'50')+s({kt:0},'Calm');
+ $('mnote').textContent=n?`Select a station for details. The line points to where the wind comes from; add up the feathers for its speed in knots. No line means shifting wind or no wind report. Red is temperature, green dewpoint, blue waves. A fuller circle means more cloud. Diamonds are buoys and shore stations, often over an hour old. ${Q.length>n?'Zoom in for more stations. ':''}`:'';
+ $('mstate').textContent=!n?'No stations have reported in this area lately. Try a wider area.':G.miss?`${G.miss} did not load. Select Refresh to try again.`:'';
 }
 const redraw=()=>{const l=cur(),D=l&&S.data[l.id];if(S.tab==='map'&&D?.time.includes(S.date))drawMap(l,D)};
-function wipe(){shade?.remove();shade=null;pts?.clearLayers()}
+function wipe(){obsKey='';shade?.remove();shade=null;pts?.clearLayers()}
 function paint(A,D,G,k){
  wipe();
  const m=M[k],i=G.time.indexOf(S.date),j=D.time.indexOf(S.date),ok=o=>D.m[o.id]?.[k]?.[j]!=null;
@@ -1406,14 +1569,14 @@ document.addEventListener('click',e=>{
  if(d.loc)S.sel=d.loc;
  if(d.date)S.date=d.date;
  if(d.met){S.met=d.met;if(S.tab==='map')S.radar=false}
- if(d.radar)S.radar=true;
+ if(d.radar)S.radar=d.radar;
  if(d.mm)S.mm=d.mm;
  if(d.tab)S.tab=d.tab;
  if(d.td)S.td=+d.td;
  draw();
  if(d.tab&&d.met)$('t-'+d.tab).focus({preventScroll:true});
  if(d.tab){const n=$('tabs'),b=$('t-'+d.tab);n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2} // on a phone the tabs slide sideways
- if(d.tab&&$('main').getBoundingClientRect().top<0)$('main').scrollIntoView({block:'start'});
+ if(d.tab&&(d.radar||$('main').getBoundingClientRect().top<0))$('main').scrollIntoView({block:'start'});
  if(d.loc)loadAll();
 });
 document.addEventListener('change',e=>{const q=e.target.dataset?.lim;if(q){const v=+e.target.value,z=SIZES[v];
@@ -1429,10 +1592,10 @@ for(const e of document.querySelectorAll('details[data-keep]'))e.open=S.open[e.d
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.keep;if(!k||!e.target.isConnected||(S.open[k]??null)===e.target.open)return;S.open[k]=e.target.open;
  for(const o of document.querySelectorAll(`details[data-keep="${k}"]`))o.open=e.target.open;save()},true);
 $('auto').onclick=()=>{S.auto=!adjusts();draw()};
-$('refresh').onclick=()=>{grids.clear();boats.clear();tides.clear();store.clear();buoys.clear();radarKey='';checkAlerts(cur(),true);loadAll(true)};
-setInterval(()=>{loadAll();if(!document.hidden){redraw();boatRe()}},5*60e3);
+$('refresh').onclick=()=>{grids.clear();boats.clear();tides.clear();store.clear();buoys.clear();radarKey='';obsKey='';obsGot=null;nows.clear();checkAlerts(cur(),true);loadAll(true)};
+setInterval(()=>{loadAll();if(!document.hidden){redraw();boatRe();rightNow()}},5*60e3);
 setInterval(()=>{if(!document.hidden)studyNext()},15e3); // does nothing unless a check is due
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadAll();rightNow()}});
 draw();loadAll();
 }
 </script>
