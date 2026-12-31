@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather model comparison</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#11171c);--ink:light-dark(#12191f,#eef3f6);--mute:light-dark(#51606b,#a3b2bd);
+--line:light-dark(#d9e0e5,#2b363f);--sky:light-dark(#bfe1f3,#17364a);--field:light-dark(#fff,#0f2331);
+--hot:light-dark(#c8321f,#ff8370);--cold:light-dark(#1f5fbf,#74aefc);--range:light-dark(#c9d2d9,#3b4954);
+--blend:light-dark(#eef6fa,#182832);--sun:#f2b01e;--cloud:light-dark(#8597a4,#a9bac6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.in{max-width:1320px;margin:auto;padding:0 20px}
+header{background:var(--sky);padding:24px 0 28px}
+h1,h2{font-family:"Barlow Semi Condensed",system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:34px}h2{font-size:28px}
+section{padding:32px 0 8px}
+p{margin:6px 0;max-width:75ch}.mute{color:var(--mute);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cold);outline-offset:1px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+.find{position:relative;flex:1 1 280px;max-width:460px}
+.find input{width:100%;height:44px;padding:0 14px;border:1px solid var(--mute);border-radius:6px;background:var(--field)}
+#hits{position:absolute;z-index:9;inset:48px 0 auto;background:var(--field);border-radius:6px;box-shadow:0 8px 28px #0005;overflow:hidden}
+#hits button{display:block;width:100%;min-height:44px;padding:8px 14px;text-align:left;border:0;background:none}
+#hits button:hover,#hits button:focus{background:var(--sky)}#hits p{padding:10px 14px;margin:0}
+.btn{height:44px;padding:0 16px;border:1px solid var(--mute);border-radius:6px;background:var(--field)}
+.seg{display:flex}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:6px 0 0 6px}.seg .btn:last-child{border-radius:0 6px 6px 0;border-left:0}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:400}
+thead th{vertical-align:bottom;font-size:14px;font-weight:500}
+.name{text-align:left;position:sticky;left:0;z-index:2;background:var(--bg);font-weight:500}
+.b{background:var(--blend);font-weight:600}
+thead small,td small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+select{height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font-size:16px}
+tr.on .name,tr.pick .name{box-shadow:inset 4px 0 var(--cold)}
+/* overview */
+#over{background:var(--bg);border-radius:8px}
+#over th,#over td{text-align:center}#over th.name{text-align:left}
+#over td{padding:3px}
+#over td button{width:100%;min-width:78px;padding:6px 4px;border:0;border-radius:6px;background:none;line-height:1.3}
+#over td button:hover{background:var(--blend)}
+#over td button[aria-pressed=true] *{color:inherit}
+#over .loc{border:0;background:none;padding:6px 0;text-align:left;font-weight:600;min-height:44px;white-space:normal;width:130px}
+#over .loc small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#over .x{border:0;background:none;width:32px;height:44px;color:var(--mute);font-size:20px;vertical-align:top}
+.hi{color:var(--hot);font-weight:600}.lo{color:var(--cold);font-weight:600}
+svg.i{width:32px;height:26px;display:block;margin:auto}
+/* boating */
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}nav a{color:inherit;min-height:32px;text-underline-offset:4px}
+#bmap{height:340px;margin:12px 0;border-radius:8px;background:var(--blend);z-index:0;font:inherit}
+.pin{display:flex;justify-content:center;pointer-events:auto!important;cursor:grab}
+.pin span{background:var(--ink);color:var(--bg);font:600 14px/26px Barlow,system-ui,sans-serif;padding:0 11px;border-radius:14px;box-shadow:0 0 0 2px var(--bg);height:26px;position:relative;white-space:nowrap}
+.pin span::after{content:"";position:absolute;left:50%;top:25px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+h3{font:600 22px/1.2 "Barlow Semi Condensed",system-ui,sans-serif;margin:14px 0 2px}h4{font-size:16px;font-weight:600;margin:20px 0 4px}
+.two th,.two td{padding:8px 7px;font-size:15px}.two .say{font-size:17px;min-height:3em}
+.rough{background:color-mix(in srgb,var(--sun) 38%,transparent)}
+/* 5-day summary */
+#sum{margin:22px 0}#sumP{font-size:18px;margin:6px 0 14px}
+#sumD{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#sumD button{display:flex;flex-direction:column;justify-content:flex-start;position:relative;text-align:left;border:0;border-radius:8px;background:var(--bg);padding:12px 14px;line-height:1.4;font-size:15px;vertical-align:top}
+#sumD button:hover{background:var(--blend)}#sumD button[aria-current]{box-shadow:inset 0 0 0 2px var(--ink)}
+#sumD svg.i{position:absolute;top:12px;right:12px;margin:0}#sumD b{display:block;font-weight:600;font-size:17px}
+#sumD .t{display:block;font:600 24px/1.3 "Barlow Semi Condensed",system-ui,sans-serif}#sumD small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+@media(max-width:900px){#sumD{grid-template-columns:minmax(0,1fr)}}
+/* readout */
+#read{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 28px;margin:20px 0 8px}
+#read div{border-top:2px solid var(--ink);padding-top:8px}
+#read b{display:block;font:600 38px/1.15 "Barlow Semi Condensed",system-ui,sans-serif}
+#read span{display:block;color:var(--mute);font-size:14px}
+.linkb{border:0;background:none;padding:0;min-height:28px;text-align:left;text-decoration:underline;text-decoration-color:var(--range);text-underline-offset:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chips .btn{height:44px;padding:0 13px;border-color:var(--line);background:none}
+#chart{position:relative;margin:8px 0 20px}#chart svg{display:block;width:100%;height:300px}
+#chart text{fill:var(--mute);font-size:13px}#chart .v{fill:var(--ink);font-weight:600;font-size:14px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:8px 12px;font-size:13px;line-height:1.45;white-space:nowrap;top:0;z-index:5}
+#tip i{float:right;margin-left:18px;font-style:normal}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+#map{height:540px;margin:12px 0;border-radius:8px;background:var(--blend);z-index:0;font:inherit}
+#map p{padding:20px}
+.pt{display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 16px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);pointer-events:none}
+.pt svg{width:20px;height:20px;display:block;filter:drop-shadow(0 0 1px var(--bg))}
+.ring{border:2.5px solid var(--ink);border-radius:50%;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.leaflet-container .leaflet-control-attribution{font-size:10px;line-height:1.3;padding:1px 5px;background:var(--bg);color:var(--mute)}.leaflet-control-attribution a{color:inherit}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#ramp{display:inline-block;width:180px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 8px}
+button:disabled{opacity:.45;cursor:default}
+#mstate:not(:empty){font-weight:500;color:var(--ink)}
+.bar .chips{margin:0}
+#shareBar input{width:100%;height:44px;margin-top:8px;padding:0 10px;border:1px solid var(--mute);border-radius:6px;background:var(--bg)}#shareBar .linkb{margin-right:16px}
+#shareBar:not(:empty),#msg:not(:empty){margin:10px 0;padding:10px 14px;background:var(--field);border-radius:6px}
+footer{padding:20px 0 48px}
+@media(max-width:600px){.in{padding:0 14px}h1{font-size:28px}th,td{padding:7px 8px;font-size:14px}#over .loc{width:92px}#read{grid-template-columns:1fr 1fr}#read b{font-size:30px}#map{height:430px}.pt{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Weather model comparison</h1>
+<div class="bar">
+  <form class="find" id="form" role="search"><input id="q" autocomplete="off" aria-label="Add a location" placeholder="Add a city, ZIP code, or lat, lon"><div id="hits" hidden></div></form>
+  <div class="seg" role="group" aria-label="Units"><button class="btn" id="us">°F, mph, in</button><button class="btn" id="si">°C, km/h, mm</button></div>
+  <button class="btn" id="refresh">Refresh</button>
+  <button class="btn" id="share">Copy link to this view</button>
+</div>
+<div id="shareBar" role="status"></div>
+<nav aria-label="Sections"><a href="#dayT">Day details</a><a href="#tab1">Models</a><a href="#mapT">Map</a><a href="#boatT">Boating</a></nav>
+<div id="msg" role="status"></div>
+<div id="sum" hidden><h2 id="sumT"></h2><p id="sumP"></p><div id="sumD"></div></div>
+<div class="scroll" id="over"></div>
+<p class="mute" id="stamp"></p>
+</div></header>
+<main class="in" id="main">
+<section><h2 id="dayT"></h2><p class="mute" id="dayN"></p><div id="read"></div></section>
+<section><h2>Models side by side</h2>
+<p class="mute">Set how much each model counts toward the blend under its name. Select a row name to see it on the map and across all days.</p>
+<div class="scroll" id="tab1"></div>
+<p class="key"><span><i class="sw" style="background:color-mix(in srgb,var(--hot) 32%,transparent)"></i>Above the blend</span><span><i class="sw" style="background:color-mix(in srgb,var(--cold) 32%,transparent)"></i>Below the blend</span><span>Stronger color means further from it</span></p>
+<p class="mute" id="none"></p></section>
+<section><h2 id="mapT"></h2><div class="chips" id="chips"></div>
+<div class="bar"><div class="seg" role="group" aria-label="Day"><button class="btn" id="prev">Previous day</button><button class="btn" id="next">Next day</button></div>
+<div class="chips" id="mmods" role="group" aria-label="Model on the map"></div>
+<label>Area <select id="mi"></select></label></div>
+<div id="map"></div>
+<p class="key"><span id="mleg"></span><span id="mnote"></span><span id="mstate" role="status"></span></p></section>
+<section><h2 id="metT"></h2>
+<div id="chart"></div>
+<p class="key" id="ckey"></p>
+<div class="scroll" id="tab2"></div></section>
+<section id="boat"><h2 id="boatT"></h2><p id="boatS" role="status"></p>
+<div id="boatB" hidden><p class="mute">Drag a pin to the water you plan to use. <button class="linkb" id="pinreset">Put pins back</button></p>
+<div id="bmap"></div><div class="two" id="zones"></div>
+<h4 id="wmT"></h4><div class="scroll" id="wm"></div>
+<p class="key"><span><i class="sw rough"></i>Wind or gusts of 20 kt or more, or seas of 6 ft (1.8 m) or more. This is not an official advisory.</span></p></div></section>
+<footer><h2>How to read this</h2>
+<p>The blend is a weighted average of the models switched on, using whichever ones reach that day. Short-range models drop out after a few days, so later days rest on fewer models. Wind direction is averaged as a vector, weighted by speed.</p>
+<p>CAPE is the day's peak, in J/kg. Centers calculate it in different ways, so compare it between models with care. AIFS and AIGFS do not publish it.</p>
+<p>0–6 km shear is the wind at 6 km above ground minus the wind at 10 m, checked every 3 hours. The figure is the day's strongest, with its direction at that time, and it may not fall at the same hour as peak CAPE. It is worked out here from each model's 500, 400 and 300 hPa winds. ECMWF shear uses its 25 km grid. NBM has no upper-level winds.</p>
+<p>The map asks every model for a grid of points across the area, and shades smoothly between them. Detail smaller than the gaps between numbers is not shown. Arrows point the way the wind or shear is heading.</p>
+<p>In the boating forecast, wind comes from the weather models above, using your weights, at each pin. Waves are an even average of four wave models. Seas are significant wave height: the average of the highest third of waves, so single waves can be near twice as tall. Swell is the part of the waves that arrived from distant wind. ECMWF gives no separate swell figure here. Water temperature is the surface average from ECMWF and Météo-France, or ECMWF alone in bays and on the Great Lakes. Swell shorter than about 5 seconds is usually leftover local chop, not true ocean swell.</p>
+<p>Wave models work in blocks of roughly 5 to 15 miles. They do not capture small bays, inlets, passes or bars, where tide and shallow water can make waves much steeper.</p>
+<p>NBM is the US National Weather Service's own blend. It is off by default because it already contains several of these models and would count them twice. HRRR and NBM cover only the US area.</p>
+<p>Wind and gusts are the day's peak. Dewpoint and cloud cover are 24-hour averages. Sun hours are estimated from sunlight strength, so they can look high on days with thin cloud. Chance of precipitation comes from each center's ensemble runs, and is blank where a model has none of its own.</p>
+<p class="mute">Data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. Background map by <a href="https://openfreemap.org/">OpenFreeMap</a>, from OpenStreetMap data. Not for safety decisions or navigation: check official warnings and marine forecasts.</p></footer>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// id = Open-Meteo model name, w = default blend weight
+const MODELS=[
+ {id:'ecmwf_ifs',n:'ECMWF',s:'Europe',w:1},{id:'ecmwf_aifs025_single',n:'AIFS',s:'Europe, AI',w:1},
+ {id:'gfs_global',n:'GFS',s:'US',w:1},{id:'ncep_aigfs025',n:'AIGFS',s:'US, AI',w:1},
+ {id:'ncep_hrrr_conus',n:'HRRR',s:'US, 2 days',w:1},{id:'ncep_nbm_conus',n:'NBM',s:'US blend',w:0},
+ {id:'icon_seamless',n:'ICON',s:'Germany',w:1}];
+// d = deviation from the blend that gets full tint
+const METRICS=[
+ {k:'hi',f:'temperature_2m_max',n:'High',t:'temp',d:10},{k:'lo',f:'temperature_2m_min',n:'Low',t:'temp',d:10},
+ {k:'dew',f:'dew_point_2m_mean',n:'Dewpoint',t:'temp',d:10},
+ {k:'wind',f:'wind_speed_10m_max',n:'Wind',t:'wind',d:12},{k:'gust',f:'wind_gusts_10m_max',n:'Gusts',t:'wind',d:20},
+ {k:'dir',f:'wind_direction_10m_dominant',n:'Wind from',t:'dir'},
+ {k:'cloud',f:'cloud_cover_mean',n:'Cloud cover',t:'pct',d:50},{k:'sun',f:'sunshine_duration',n:'Sun hours',t:'hrs',d:5},
+ {k:'pop',f:'precipitation_probability_max',n:'Chance of precip',t:'pct',d:50},
+ {k:'rain',f:'precipitation_sum',n:'Precip amount',t:'amt',d:.4},{k:'snow',f:'snowfall_sum',n:'Snowfall',t:'snow',d:3},
+ {k:'cape',f:'cape_max',n:'CAPE',t:'cape',d:1500},
+ {k:'shear',n:'0–6 km shear',t:'kt',d:30,x:1},{k:'sdir',n:'Shear from',t:'dir',x:1}]; // x = worked out in shears()
+const DAILY=METRICS.filter(m=>m.f),DIRK={wind:'dir',gust:'dir',shear:'sdir'};
+const M=Object.fromEntries(METRICS.map(m=>[m.k,m]));
+const KEY='wx-models-v1',STALE=30*60e3;
+const seed=[['Denver','Colorado, United States',39.73915,-104.9847],['Chicago','Illinois, United States',41.85003,-87.65005],['New York','New York, United States',40.71427,-74.00597]]
+ .map(([n,r,lat,lon])=>({id:lat+','+lon,n,r,lat,lon}));
+let S={mm:'blend',mi:200,locs:seed,unit:'us',w:{},sel:seed[0].id,date:null,met:'hi',data:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
+for(const k in S.data)if(S.data[k].v!==2)delete S.data[k];
+/* ---------- share links: the setup travels in the address after # ---------- */
+let shared=false; // true while showing someone else's setup; nothing is saved then
+const hadOwn=(()=>{try{return!!localStorage.getItem(KEY)}catch{return false}})();
+function packView(){
+ const pt=p=>Array.isArray(p)?p:0,o={l:S.locs.map(l=>[l.n,l.r,l.lat,l.lon,pt(S.pins?.[l.id]?.in),pt(S.pins?.[l.id]?.off)]),
+  i:S.locs.findIndex(l=>l.id===S.sel),w:Object.fromEntries(MODELS.map(m=>[m.id,wt(m)])),u:S.unit,k:S.met,m:S.mm,a:S.mi};
+ return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// Links can be made by anyone, so every value is checked before use.
+function readView(h){
+ try{
+  const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+  const ok=(a,b)=>typeof a==='number'&&typeof b==='number'&&Math.abs(a)<=90&&Math.abs(b)<=180,pt=p=>Array.isArray(p)&&ok(p[0],p[1])?[p[0],p[1]]:null;
+  const locs=[],pins={};
+  for(const[n,rg,lat,lon,a,b]of o.l.slice(0,30)){if(!ok(lat,lon))continue;const id=lat+','+lon;
+   if(locs.some(l=>l.id===id))continue;
+   locs.push({id,n:String(n).slice(0,80),r:String(rg).slice(0,120),lat,lon});if(pt(a))pins[id]={in:pt(a),off:pt(b)}}
+  if(!locs.length)return null;
+  return{locs,pins,sel:(locs[o.i]??locs[0]).id,w:Object.fromEntries(MODELS.filter(m=>[0,1,2,3].includes(o.w?.[m.id])).map(m=>[m.id,o.w[m.id]])),
+   unit:o.u==='si'?'si':'us',met:M[o.k]&&M[o.k].t!=='dir'?o.k:'hi',mm:MODELS.some(m=>m.id===o.m)?o.m:'blend',mi:[100,200,400,800].includes(o.a)?o.a:200};
+ }catch{return null}
+}
+const viewHash=()=>location.hash.startsWith('#v=')?location.hash.slice(3):'';
+const dropHash=()=>history.replaceState(null,'',location.pathname+location.search);
+if(viewHash()){
+ const v=readView(viewHash());
+ if(v){Object.assign(S,v,{date:null});shared=hadOwn;if(!hadOwn)dropHash();
+  if(shared)$('shareBar').innerHTML='You are viewing a shared setup. Yours is still saved.<br><button class="linkb" id="mine">Go back to mine</button><button class="linkb" id="keep">Replace mine with this one</button>'}
+ else{$('shareBar').textContent='That shared link is incomplete, so your usual view is shown.';dropHash()}
+}
+$('shareBar').onclick=e=>{
+ if(e.target.id==='mine'){dropHash();location.reload()}
+ if(e.target.id==='keep'){shared=false;dropHash();save();$('shareBar').textContent='Saved as your setup.'}
+};
+addEventListener('hashchange',()=>{if(viewHash())location.reload()});
+$('share').hidden=location.protocol==='file:'; // a link to a file on this computer would not work for anyone else
+$('share').onclick=async()=>{
+ const url=location.origin+location.pathname+'#v='+packView(),b=$('share');
+ try{await navigator.clipboard.writeText(url);b.textContent='Link copied';setTimeout(()=>b.textContent='Copy link to this view',2500)}
+ catch{$('shareBar').innerHTML='Copy this link:<input id="shareUrl" readonly aria-label="Link to this view">';$('shareUrl').value=url;$('shareUrl').select()}
+};
+const save=()=>{if(shared)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const wt=m=>S.w[m.id]??m.w, us=()=>S.unit==='us';
+
+/* ---------- units ---------- */
+const conv=(t,v)=>us()?v:t==='temp'?(v-32)/1.8:t==='wind'?v*1.609344:t==='amt'?v*25.4:t==='snow'?v*2.54:t==='kt'?v*.514444:v;
+const DIR=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const unit=t=>({temp:'°',wind:us()?' mph':' km/h',pct:'%',hrs:' h',amt:us()?' in':' mm',snow:us()?' in':' cm',kt:us()?' kt':' m/s',cape:' J/kg',dir:''})[t];
+function fmt(t,v,u=true){
+ if(v==null)return '–';
+ if(t==='dir')return DIR[Math.round(v/22.5)%16];
+ const x=conv(t,v);let s;
+ if(t==='amt')s=us()?(x>0&&x<.005?'<0.01':x.toFixed(2)):x.toFixed(1);
+ else if(t==='snow'||t==='hrs')s=x.toFixed(1);
+ else s=(Math.round(x)||0).toLocaleString('en-US');
+ return s+(u?unit(t):'');
+}
+const parts=d=>{const[y,m,a]=d.split('-').map(Number);return new Date(y,m-1,a)};
+const dfmt=(d,o)=>parts(d).toLocaleDateString('en-US',o);
+
+/* ---------- data ---------- */
+const stall=e=>/limit/.test(e.message)?'The free data limit was reached.':/slow/.test(e.message)?'The forecast service is slow right now.':/no connection/.test(e.message)?'There is no connection to the forecast service.':'';
+async function getJSON(u){
+ const r=await fetch(u,{signal:AbortSignal.timeout(30e3)}).catch(e=>{throw Error(e.name==='TimeoutError'?'the forecast service is slow to answer; trying again in a minute':'no connection to the forecast service; trying again in a minute')});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(r.status===429?'the free data limit was reached; trying again in a minute':j.reason||'error '+r.status);
+ return j;
+}
+const API='https://api.open-meteo.com/v1/forecast?';
+const UN={temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',forecast_days:10};
+const clean=(o,k,v)=>v==null||(o.id==='ncep_hrrr_conus'&&k==='pop')?null:k==='sun'?v/3600:v; // HRRR chance is copied from NBM
+// Daily peak 0-6 km bulk shear in knots, for one or many points.
+const UP=[500,400,300],SM=MODELS.filter(o=>o.id!=='ncep_nbm_conus').map(o=>[o.id,o.id==='ecmwf_ifs'?'ecmwf_ifs025':o.id]);
+async function shears(lat,lon,tz){
+ const j=[].concat(await getJSON(API+new URLSearchParams({latitude:lat,longitude:lon,timezone:tz,forecast_days:10,wind_speed_unit:'kn',temporal_resolution:'hourly_3',
+  models:SM.map(x=>x[1]).join(),hourly:['wind_speed_10m','wind_direction_10m',...UP.flatMap(p=>['wind_speed_','wind_direction_','geopotential_height_'].map(v=>v+p+'hPa'))].join()})));
+ const uv=(s,d)=>[-s*Math.sin(d*Math.PI/180),-s*Math.cos(d*Math.PI/180)];
+ return j.map(q=>{
+  const h=q.hourly,days=[...new Set(h.time.map(t=>t.slice(0,10)))],out={days};
+  for(const[id,src]of SM){
+   const g=n=>h[n+'_'+src]||[],s0=g('wind_speed_10m'),d0=g('wind_direction_10m'),L=UP.map(p=>['geopotential_height_','wind_speed_','wind_direction_'].map(v=>g(v+p+'hPa')));
+   const best=Object.fromEntries(days.map(d=>[d,{v:-1}]));
+   h.time.forEach((t,i)=>{
+    const b=best[t.slice(0,10)];
+    if(s0[i]==null||d0[i]==null||L.some(l=>l.some(c=>c[i]==null)))return void(b.gap=true);
+    const z=q.elevation+6000,n=z<=L[1][0][i]?0:1,A=L[n],B=L[n+1];
+    const f=Math.min(1,Math.max(0,(z-A[0][i])/(B[0][i]-A[0][i])));
+    const a=uv(A[1][i],A[2][i]),c=uv(B[1][i],B[2][i]),o=uv(s0[i],d0[i]);
+    const u=a[0]+f*(c[0]-a[0])-o[0],v=a[1]+f*(c[1]-a[1])-o[1],m=Math.hypot(u,v);
+    if(m>b.v){b.v=m;b.d=(Math.atan2(-u,-v)*180/Math.PI+360)%360}
+   });
+   // A day with missing hours cannot give a fair peak.
+   out[id]={shear:days.map(d=>best[d].gap||best[d].v<0?null:best[d].v),sdir:days.map(d=>best[d].gap?null:best[d].d??null)};
+  }
+  return out;
+ });
+}
+async function load(l){
+ const wait=shears(l.lat,l.lon,'auto');wait.catch(()=>{}); // shear is a heavy request, so the rest does not wait for it
+ const j=await getJSON(API+new URLSearchParams({latitude:l.lat,longitude:l.lon,timezone:'auto',...UN,
+  daily:DAILY.map(m=>m.f).join(),models:MODELS.map(m=>m.id).join()}));
+ const old=S.data[l.id],keep=old?.time[0]===j.daily.time[0]?old.m:{};
+ const build=sh=>{
+ const m={};
+ for(const o of MODELS){
+  const col=k=>j.daily[M[k].f+'_'+o.id]||[],T=col('hi');
+  if(!T.some(v=>v!=null))continue;
+  m[o.id]={};
+  // A day with no high is only partly covered, so its other totals would mislead.
+  for(const q of METRICS)m[o.id][q.k]=T.map((t,i)=>t==null?null:q.x?(sh??keep)[o.id]?.[q.k]?.[i]??null:clean(o,q.k,col(q.k)[i]));
+ }
+ if(!Object.keys(m).length)throw Error('no model data came back');
+ S.data[l.id]={v:2,tz:j.timezone,at:Date.now(),time:j.daily.time,m,part:!sh};draw();
+ };
+ build(null);
+ try{build((await wait)[0])}catch(e){throw Error('shear is missing because '+e.message)}
+}
+const loading=new Set(),failed=new Map(); // by location id
+let again;
+async function loadAll(force){
+ const need=S.locs.filter(l=>!loading.has(l.id)&&(force||!S.data[l.id]||S.data[l.id].part||Date.now()-S.data[l.id].at>STALE));
+ await Promise.all(need.map(async l=>{
+  loading.add(l.id);
+  if(loading.size===1||!S.data[l.id])draw();
+  try{await load(l);failed.delete(l.id)}catch(e){failed.set(l.id,e.message)}
+  loading.delete(l.id);
+  const bad=S.locs.filter(x=>failed.has(x.id));
+  $('msg').textContent=bad.length?`Could not fully update ${bad.map(x=>x.n).join(', ')}: ${[...new Set(bad.map(x=>failed.get(x.id)))].join('; ')}. Any earlier numbers are still shown.`:'';
+  if(bad.length){clearTimeout(again);again=setTimeout(loadAll,61e3)}
+  draw();
+ }));
+}
+
+/* ---------- blend ---------- */
+function blend(D,k,i){
+ let sw=0,sum=0,x=0,y=0,min=Infinity,max=-Infinity,n=0,wet=0;
+ for(const o of MODELS){const w=wt(o),d=D.m[o.id];if(!w||!d)continue;
+  const v=d[k]?.[i];if(v==null)continue;
+  if(M[k].t==='dir'){const s=((k==='sdir'?d.shear:d.wind||d.gust)?.[i]??0)*w,a=v*Math.PI/180;x+=s*Math.sin(a);y+=s*Math.cos(a);n++;continue}
+  sw+=w;sum+=w*v;n++;min=Math.min(min,v);max=Math.max(max,v);if(v>=.01)wet++;
+ }
+ if(!n)return{v:null,n:0};
+ if(M[k].t==='dir')return{v:Math.hypot(x,y)<1e-6?null:(Math.atan2(x,y)*180/Math.PI+360)%360,n};
+ return{v:sum/sw,min,max,n,wet};
+}
+const rng=(t,b)=>b.n<2?'':fmt(t,b.min,false)===fmt(t,b.max,false)?'All models '+fmt(t,b.min):'Models '+fmt(t,b.min,false)+' to '+fmt(t,b.max);
+const sky=c=>c==null?'No data':c<=12?'Sunny':c<=37?'Mostly sunny':c<=62?'Partly cloudy':c<=87?'Mostly cloudy':'Cloudy';
+function icon(c,p,r,s){
+ const wet=r>=.02&&(p==null||p>=30),snow=wet&&s>=.2;
+ const cl='<path d="M9 20a5 5 0 0 1 0-10 7 7 0 0 1 13-1 5.500 5.500 0 0 1 1 11z" fill="var(--cloud)"/>';
+ const drops=!wet?'':snow?'<g fill="var(--cold)"><circle cx="10" cy="24" r="1.600"/><circle cx="16" cy="24" r="1.600"/><circle cx="22" cy="24" r="1.600"/></g>':'<path d="M11 21l-2 4M17 21l-2 4M23 21l-2 4" stroke="var(--cold)" stroke-width="2" stroke-linecap="round"/>';
+ const sun=(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${q}" fill="var(--sun)"/>`;
+ const b=c==null?'':wet?cl+drops:c<=25?sun(16,13,9):c<=75?sun(21,9,7)+`<g transform="translate(0 3)">${cl}</g>`:cl;
+ return `<svg class="i" viewBox="0 0 32 26" role="img" aria-label="${wet?(snow?'Snow':'Rain'):sky(c)}">${b}</svg>`;
+}
+
+/* ---------- drawing ---------- */
+const cur=()=>S.locs.find(l=>l.id===S.sel);
+function draw(){
+ if(!cur())S.sel=S.locs[0]?.id;
+ for(const k of['us','si'])$(k).setAttribute('aria-pressed',S.unit===k);
+ const f=document.activeElement?.id;
+ overview();
+ const l=cur(),D=l&&S.data[l.id];$('main').hidden=!D;
+ if(D){if(!D.time.includes(S.date))S.date=D.time[0];detail(l,D)}
+ summary();
+ if(f)$(f)?.focus({preventScroll:true});
+ save();
+}
+// Plain-language outlook from the blend: today and the four days after it.
+function summary(){
+ const l=cur(),D=l&&S.data[l.id];$('sum').hidden=!D;if(!D)return;
+ const now=new Intl.DateTimeFormat('en-CA',{timeZone:D.tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const from=Math.max(0,D.time.indexOf(now));
+ const days=D.time.slice(from,from+5).map((d,n)=>{
+  const g=Object.fromEntries(METRICS.map(m=>[m.k,blend(D,m.k,from+n)])),v=k=>g[k].v;
+  const kind=v('snow')>=.1?(v('rain')-v('snow')/7>.05?'rain and snow':'snow'):v('hi')<=34?'snow':'rain';
+  const p=Math.round(v('pop')??0),wet=p>=60?kind+' likely':p>=30?'chance of '+kind:p>=20?'slight chance of '+kind:'';
+  return{d,g,v,p,wet,name:d===now?'Today':dfmt(d,{weekday:'long'})};
+ }).filter(x=>x.v('hi')!=null);
+ $('sumT').textContent=`${l.n}: next ${days.length} days`;
+ if(!days.length){$('sum').hidden=true;return}
+ const top=k=>days.reduce((a,b)=>(b.v(k)??-1e9)>(a.v(k)??-1e9)?b:a),day=x=>x.name==='Today'?'today':x.name;
+ const his=days.map(x=>x.v('hi')),a=fmt('temp',Math.min(...his)),b=fmt('temp',Math.max(...his)),warm=top('hi'),rainy=top('pop'),gusty=top('gust');
+ const amt=x=>x.v('snow')>=.1?fmt('snow',x.v('snow'))+' of snow':x.v('rain')>=.005?fmt('amt',x.v('rain')):'';
+ $('sumP').textContent=[
+  a===b?`Highs near ${a} throughout.`:`Highs from ${a} to ${b}, warmest ${day(warm)}.`,
+  rainy.p>=20?`Best chance of precipitation is ${day(rainy)}, at ${fmt('pct',rainy.p)}.`:'Precipitation is unlikely on any day.',
+  gusty.v('gust')>=30?`Strongest gusts are ${day(gusty)}, near ${fmt('wind',gusty.v('gust'))}.`:''].filter(Boolean).join(' ');
+ $('sumD').innerHTML=days.map((x,n)=>{
+  const{g,v}=x,w=v('wind'),notes=[];
+  if(v('cape')>=500&&x.p>=20)notes.push(`Thunderstorms possible: CAPE ${fmt('cape',v('cape'))}, shear ${fmt('kt',v('shear'))}.`);
+  if(g.hi.max-g.hi.min>=12)notes.push(`Models disagree on the high: ${fmt('temp',g.hi.min,false)} to ${fmt('temp',g.hi.max)}.`);
+  const text=[sky(v('cloud'))+(x.wet?`, ${x.wet} (${fmt('pct',x.p)}${amt(x)?', '+amt(x):''})`:', dry'),
+   `${w>=25?'Windy':w>=15?'Breezy':'Wind'}${w>=15?',':''} ${fmt('dir',v('dir'))} ${fmt('wind',w)}${v('gust')>=20?', gusts '+fmt('wind',v('gust')):''}`,
+   `Dewpoint ${fmt('temp',v('dew'))}`].join('. ')+'.';
+  return `<button id="s${n}" data-date="${x.d}"${x.d===S.date?' aria-current="date"':''}>${icon(v('cloud'),v('pop'),v('rain'),v('snow'))}<b>${x.name}</b><span class="t"><span class="hi">${fmt('temp',v('hi'))}</span> <span class="lo">${fmt('temp',v('lo'))}</span></span><span>${text}</span>${notes.length?`<small>${notes.join(' ')}</small>`:''}</button>`}).join('');
+}
+function overview(){
+ const el=$('over'),x=el.scrollLeft;
+ const days=[...new Set(S.locs.flatMap(l=>S.data[l.id]?.time||[]))].sort();
+ if(!S.locs.length){el.innerHTML='<p style="padding:20px">Search above to add your first location.</p>';$('stamp').textContent='';return}
+ const chosen=S.data[S.sel]?.time.includes(S.date)?S.date:S.data[S.sel]?.time[0];
+ el.innerHTML=`<table><thead><tr><th class="name">Blend forecast</th>${days.map(d=>`<th>${dfmt(d,{weekday:'short'})}<small>${dfmt(d,{month:'short',day:'numeric'})}</small></th>`).join('')}</tr></thead><tbody>${
+ S.locs.map((l,r)=>{const D=S.data[l.id];
+  return `<tr class="${l.id===S.sel?'on':''}"><th class="name"><button class="x" id="x${r}" data-del="${esc(l.id)}" aria-label="Remove ${esc(l.n)}">×</button><button class="loc" id="l${r}" data-loc="${esc(l.id)}">${esc(l.n)}<small>${esc(l.r.split(',')[0])}</small></button></th>${
+  days.map((d,c)=>{const i=D?D.time.indexOf(d):-1;if(i<0)return '<td>–</td>';
+   const g=k=>blend(D,k,i).v;
+   return `<td><button id="c${r}-${c}" data-loc="${esc(l.id)}" data-date="${d}" aria-pressed="${l.id===S.sel&&d===chosen}">${icon(g('cloud'),g('pop'),g('rain'),g('snow'))}<span class="hi">${fmt('temp',g('hi'))}</span> <span class="lo">${fmt('temp',g('lo'))}</span><small>${fmt('pct',g('pop'))}</small></button></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+ el.scrollLeft=x;
+ const at=S.locs.map(l=>S.data[l.id]?.at).filter(Boolean);
+ $('stamp').textContent=(loading.size?'Loading forecasts… ':'')+(at.length?`High, low and chance of precipitation. Updated ${new Date(Math.min(...at)).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}; refreshes every 30 minutes while open.`:'');
+}
+function tint(m,v,b){
+ if(v==null||b==null||!m.d)return '';
+ const p=Math.min(1,Math.abs(v-b)/m.d);if(p<.12)return '';
+ return ` style="background:color-mix(in srgb,var(--${v>b?'hot':'cold'}) ${Math.round(p*38)}%,transparent)"`;
+}
+function detail(l,D){
+ const i=D.time.indexOf(S.date),B=Object.fromEntries(METRICS.map(m=>[m.k,blend(D,m.k,i)]));
+ const long=dfmt(S.date,{weekday:'long',month:'long',day:'numeric'});
+ $('dayT').textContent=`${l.n}, ${long}`;
+ $('dayN').textContent=B.hi.n?`Blend of ${B.hi.n} model${B.hi.n>1?'s':''}`:'No model in the blend reaches this day. Turn one on below.';
+ const box=(t,big,...s)=>`<div>${t}<b>${big}</b>${s.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div>`;
+ $('read').innerHTML=
+  box('High',`<span style="all:unset;color:var(--hot)">${fmt('temp',B.hi.v)}</span>`,rng('temp',B.hi))+
+  box('Low',`<span style="all:unset;color:var(--cold)">${fmt('temp',B.lo.v)}</span>`,rng('temp',B.lo))+
+  box('Dewpoint',fmt('temp',B.dew.v),rng('temp',B.dew))+
+  box('Wind',`${B.wind.v==null?'':fmt('dir',B.dir.v)} ${fmt('wind',B.wind.v)}`,B.gust.v!=null&&'Gusts to '+fmt('wind',B.gust.v),rng('wind',B.wind))+
+  box('Sky',sky(B.cloud.v),fmt('pct',B.cloud.v)+' cloud cover',fmt('hrs',B.sun.v)+' of sun')+
+  box('Precipitation',fmt('pct',B.pop.v),fmt('amt',B.rain.v)+(B.snow.v>=.05?', snow '+fmt('snow',B.snow.v):''),B.rain.n&&`${B.rain.wet} of ${B.rain.n} models have some`)+
+  box('CAPE',fmt('cape',B.cape.v),rng('cape',B.cape))+
+  box('0–6 km shear',`${B.shear.v==null?'':fmt('dir',B.sdir.v)} ${fmt('kt',B.shear.v)}`,rng('kt',B.shear));
+ const cols=MODELS.filter(o=>D.m[o.id]),miss=MODELS.filter(o=>!D.m[o.id]);
+ const head=(first,sel)=>`<thead><tr><th class="name">${first}</th><th class="b">Blend</th>${cols.map(o=>`<th>${o.n}<small>${o.s}</small>${sel?`<select id="w-${o.id}" data-w="${o.id}" aria-label="${o.n} weight in blend">${['Off','1×','2×','3×'].map((t,v)=>`<option value="${v}"${v===wt(o)?' selected':''}>${t}</option>`).join('')}</select>`:wt(o)?'':'<small>not in blend</small>'}</th>`).join('')}</tr></thead>`;
+ const row=(m,j,name,cls='',dk)=>{const b=blend(D,m.k,j),dd=v=>dk&&v!=null?fmt('dir',v)+' ':'';return `<tr class="${cls}"><th class="name">${name}</th><td class="b">${dk?dd(blend(D,dk,j).v):''}${fmt(m.t,b.v)}</td>${cols.map(o=>{const v=D.m[o.id][m.k][j];return `<td${tint(m,v,b.v)}>${dk&&v!=null?dd(D.m[o.id][dk][j]):''}${fmt(m.t,v)}</td>`}).join('')}</tr>`};
+ const put=(id,h)=>{const e=$(id),x=e.scrollLeft;e.innerHTML=h;e.scrollLeft=x};
+ put('tab1',`<table>${head(dfmt(S.date,{weekday:'short',month:'short',day:'numeric'}),true)}<tbody>${METRICS.map(m=>row(m,i,m.t==='dir'?m.n:`<button class="linkb" id="r-${m.k}" data-met="${m.k}">${m.n}</button>`,m.k===S.met?'pick':'')).join('')}</tbody></table>`);
+ $('none').textContent=miss.length?`No data for this location from ${miss.map(o=>o.n).join(', ')}.`:'';
+ const m=M[S.met];
+ $('metT').textContent=`${m.n} over the next ${D.time.length} days, ${l.n}`;
+ $('chips').innerHTML=METRICS.filter(q=>q.t!=='dir').map(q=>`<button class="btn" id="m-${q.k}" data-met="${q.k}" aria-pressed="${q.k===S.met}">${q.n}</button>`).join('');
+ put('tab2',`<table>${head('Day',false)}<tbody>${D.time.map((d,j)=>row(m,j,dfmt(d,{weekday:'short',month:'short',day:'numeric'}),d===S.date?'pick':'',DIRK[m.k])).join('')}</tbody></table>`);
+ chart(D);mapUI(l,D);boatUI(l,D);
+}
+function chart(D){
+ const el=$('chart'),W=el.clientWidth,H=300,L=44,R=8,T=22,Bm=30,m=M[S.met];if(!W)return;
+ const temp=m.k==='hi'||m.k==='lo',ser=temp?[M.hi,M.lo]:[m];
+ const all=ser.flatMap(q=>MODELS.flatMap(o=>D.m[o.id]?.[q.k]||[])).filter(v=>v!=null).map(v=>conv(m.t,v));
+ if(!all.length){el.innerHTML='<p>No model gives this for the days shown.</p>';return}
+ let lo=m.t==='temp'?Math.min(...all):0,hi=m.t==='pct'?100:Math.max(...all);
+ const min={amt:us()?.1:2,snow:us()?1:2,hrs:4,wind:10,cape:500,kt:20,temp:lo+5}[m.t]||0;hi=Math.max(hi,min);
+ const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),st=m.t==='pct'?25:[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw*.999);
+ lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st-1e-9)*st;
+ const y=v=>T+(hi-v)/(hi-lo)*(H-T-Bm),cw=(W-L-R)/D.time.length;
+ let s='';
+ for(let v=lo;v<=hi+st/2;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${(+v.toFixed(2)).toLocaleString('en-US')}</text>`;
+ D.time.forEach((d,j)=>{
+  const cx=L+cw*(j+.5);
+  if(d===S.date)s+=`<rect x="${L+cw*j}" y="${T-18}" width="${cw}" height="${H-T+18}" rx="6" fill="var(--blend)"/>`;
+  s+=`<text x="${cx}" y="${H-8}" text-anchor="middle">${dfmt(d,{weekday:W<600?'narrow':'short'})}${W<600?'':' '+parts(d).getDate()}</text>`;
+  ser.forEach((q,n)=>{
+   const x=cx+(temp?(n?1:-1)*Math.min(10,cw*.2):0),c=q.k==='hi'?'var(--hot)':'var(--cold)',b=blend(D,q.k,j);
+   if(b.n>1){const a=y(conv(m.t,b.max)),z=y(conv(m.t,b.min));s+=`<rect x="${x-3}" y="${a-3}" width="6" height="${z-a+6}" rx="3" fill="var(--range)"/>`}
+   for(const o of MODELS){const v=D.m[o.id]?.[q.k][j];if(v==null)continue;
+    s+=`<circle cx="${x}" cy="${y(conv(m.t,v))}" r="4" stroke-width="1.5" ${wt(o)?`fill="${c}" fill-opacity=".55" stroke="var(--bg)"`:`fill="none" stroke="${c}"`}/>`}
+   if(b.v!=null){const v=y(conv(m.t,b.v)),r=!temp||!n;
+    s+=`<rect x="${x-9}" y="${v-2}" width="18" height="4" rx="2" fill="var(--ink)"/>`;
+    if(cw>70)s+=`<text class="v" x="${x+(r&&temp?-13:13)}" y="${v+5}" text-anchor="${r&&temp?'end':'start'}">${fmt(m.t,b.v,m.t==='temp')}</text>`}
+  });
+  s+=`<rect data-j="${j}" data-date="${d}" x="${L+cw*j}" y="0" width="${cw}" height="${H}" fill="transparent" style="cursor:pointer"/>`;
+ });
+ el.innerHTML=`<svg role="img" aria-label="${m.n} by day and model; the table below has the same numbers">${s}</svg><div id="tip" hidden></div>`;
+ $('ckey').innerHTML=(temp?'<span><i class="sw" style="background:var(--hot);border-radius:9px"></i>High, one dot per model</span><span><i class="sw" style="background:var(--cold);border-radius:9px"></i>Low, one dot per model</span>':'<span><i class="sw" style="background:var(--cold);border-radius:9px"></i>One dot per model</span>')
+  +`<span><i class="sw" style="background:var(--ink);height:4px;vertical-align:4px"></i>Blend</span><span>Hollow dots are not in the blend</span>${m.t==='temp'||m.t==='pct'?'':`<span>Scale in ${{h:'hours',in:'inches'}[unit(m.t).trim()]||unit(m.t).trim()}</span>`}`;
+ el.onpointermove=e=>{const j=e.target.dataset?.j,t=$('tip');if(j==null){t.hidden=true;return}
+  const cell=(k,o)=>o?D.m[o.id][k][j]:blend(D,k,j).v,val=o=>ser.map(q=>fmt(m.t,cell(q.k,o))).join(' / ');
+  t.innerHTML=`<strong>${dfmt(D.time[j],{weekday:'long'})}<i>${val()}</i></strong>`+MODELS.filter(o=>ser.some(q=>D.m[o.id]?.[q.k][j]!=null)).map(o=>`<div>${o.n}<i>${val(o)}</i></div>`).join('');
+  t.hidden=false;const cx=L+cw*(+j+.5),w=t.offsetWidth;t.style.left=Math.max(0,cx+cw/2+w<W?cx+cw/2+4:cx-cw/2-w-4)+'px'};
+ el.onpointerleave=()=>{$('tip').hidden=true};
+}
+
+/* ---------- area map ---------- */
+// lo/hi = colour ends; one hue from clear to strong, except temperature.
+const HUE={dew:[24,140,90],wind:[122,72,190],gust:[122,72,190],shear:[122,72,190],cloud:[110,125,138],sun:[236,160,20],pop:[30,105,205],rain:[30,105,205],snow:[30,105,205],cape:[214,64,30]};
+const FLOOR={cloud:100,pop:100,cape:500,rain:.1,snow:1,wind:15,gust:25,shear:40,sun:4};
+const colour=(k,f)=>{f=Math.min(1,Math.max(0,f));
+ if(k==='hi'||k==='lo'){const a=f<.5?[40,100,205]:[214,60,40],q=Math.abs(f-.5)*2;return a.map((c,i)=>Math.round([238,232,220][i]*(1-q)+c*q)).concat(.62)}
+ return HUE[k].concat(.04+.72*f)};
+const AREAS=[100,200,400,800];
+let map,bmap,shade,pts,lastKey,seen=false,retry;
+const grids=new Map(),pending=new Map();
+const darkq=matchMedia('(prefers-color-scheme: dark)');
+// Map libraries load only once the map is about to be seen.
+const LIBS=[['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO'],
+ ['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js','SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj'],
+ ['https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js','4CB9Vtol9LN6lGgBCvmPLbUEZwilrqIvPieSRurgAXAB7FVJaLS9n8WyAIA5wjQ+']];
+let libs;
+const loadLibs=()=>libs??=LIBS.reduce((q,[src,h])=>q.then(()=>new Promise((ok,no)=>{const e=document.createElement('script');Object.assign(e,{src,integrity:'sha384-'+h,crossOrigin:'anonymous',onload:ok,onerror:()=>no(Error('the map library did not load'))});document.head.append(e)})),Promise.resolve()).catch(e=>{libs=null;throw e});
+function tiles(){
+ // Blending keeps roads and place names readable through the shading.
+ if(map)map.getPane('overlayPane').style.mixBlendMode=darkq.matches?'screen':'multiply';
+ for(const m of[map,bmap])if(m){try{m.base?.remove();m.base=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+(darkq.matches?'dark':'positron'),attributionControl:false}).addTo(m);
+  if(m===bmap){const q=m.base.getMaplibreMap();q.on('load',()=>q.setPaintProperty('water','fill-color',darkq.matches?'#1d4a66':'#b9daec'))}}catch{m.base=null}} // no WebGL: numbers still show
+}
+const newMap=(el,o)=>{const m=L.map(el,{zoomSnap:0,scrollWheelZoom:false,maxZoom:14,...o});m.attributionControl.setPrefix(false).addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');return m};
+darkq.addEventListener('change',()=>{tiles();redraw()});
+function area(l){
+ const el=$('map'),as=el.clientWidth/el.clientHeight,odd=n=>Math.max(3,2*Math.round((n-1)/2)+1);
+ const nx=Math.min(11,odd(Math.sqrt(50*as))),ny=odd(50/nx);
+ const dy=S.mi/as/69,dx=S.mi/(69.17*Math.max(.15,Math.cos(l.lat*Math.PI/180)));
+ const lat=[],lon=[]; // north to south, west to east
+ for(let r=0;r<ny;r++)for(let c=0;c<nx;c++){lat.push(+Math.min(89,Math.max(-89,l.lat+dy*(.5-(r+.5)/ny))).toFixed(4));lon.push(+(((l.lon+dx*((c+.5)/nx-.5))+540)%360-180).toFixed(4))}
+ return{nx,ny,dx,dy,lat,lon,b:[[l.lat-dy/2,l.lon-dx/2],[l.lat+dy/2,l.lon+dx/2]]};
+}
+async function grid(A,D,k){
+ let raw,time;
+ if(M[k].x){const s=await shears(A.lat.join(),A.lon.join(),D.tz);raw=s;time=s[0].days}
+ else{
+  const ks=[k,DIRK[k]].filter(Boolean),j=[].concat(await getJSON(API+new URLSearchParams({latitude:A.lat.join(),longitude:A.lon.join(),timezone:D.tz,...UN,daily:ks.map(q=>M[q].f).join(),models:MODELS.map(o=>o.id).join()})));
+  time=j[0].daily.time;
+  raw=j.map(q=>Object.fromEntries(MODELS.map(o=>[o.id,Object.fromEntries(ks.map(x=>[x,(q.daily[M[x].f+'_'+o.id]||[]).map(v=>clean(o,x,v))]))])));
+ }
+ return{at:Date.now(),time,p:raw.map(m=>({m}))};
+}
+function mapUI(l,D){
+ const m=M[S.met],i=D.time.indexOf(S.date),has=id=>D.m[id]?.[m.k]?.[i]!=null;
+ $('mapT').textContent=`${m.n} near ${l.n}, ${dfmt(S.date,{weekday:'long',month:'long',day:'numeric'})}`;
+ $('prev').disabled=i<=0;$('next').disabled=i>=D.time.length-1;
+ $('mi').innerHTML=AREAS.map(a=>`<option value="${a}"${a===S.mi?' selected':''}>${us()?a+' mi':Math.round(a*1.609/10)*10+' km'} wide</option>`).join('');
+ $('mmods').innerHTML=[{id:'blend',n:'Blend'},...MODELS.filter(o=>D.m[o.id])].map(o=>`<button class="btn" id="mm-${o.id}" data-mm="${o.id}" aria-pressed="${o.id===S.mm}"${o.id==='blend'||has(o.id)?'':' disabled title="No '+m.n+' from this model for this day"'}>${o.n}</button>`).join('');
+ drawMap(l,D);
+}
+async function drawMap(l,D){
+ const el=$('map');
+ if(!seen||!el.clientWidth)return;
+ if(!map){
+  $('mstate').textContent='Loading map…';
+  try{await loadLibs()}catch(e){$('mstate').textContent='The map could not load. Check your connection, then select Refresh.';return}
+  if(map)return redraw();
+  map=newMap(el,{zoomControl:false});
+  map.setView([l.lat,l.lon],7);tiles();pts=L.layerGroup().addTo(map);
+  return redraw();
+ }
+ const A=area(l),place=[l.id,S.mi,A.nx,A.ny,el.clientWidth].join('|');
+ if(map.place!==place){map.place=place;map.invalidateSize();map.fitBounds(A.b,{animate:false,padding:[0,0]})}
+ const k=S.met,key=[l.id,S.mi,A.nx,A.ny,k].join('|');lastKey=key;
+ let G=grids.get(key);
+ if(!G||Date.now()-G.at>STALE){
+  wipe();$('mstate').textContent='Loading map…';$('mleg').textContent='';$('mnote').textContent='';
+  if(!pending.has(key))pending.set(key,new Promise(r=>setTimeout(r,350)).then(()=>lastKey===key?grid(A,D,k):null).finally(()=>pending.delete(key)));
+  try{G=await pending.get(key)}catch(e){
+   if(lastKey!==key)return;
+   const lim=stall(e);clearTimeout(retry);
+   if(lim)retry=setTimeout(()=>lastKey===key&&redraw(),61e3);
+   $('mstate').textContent=lim?lim+' The map will try again in a minute.':'The map could not load: '+e.message+'.';return}
+  if(!G)return;
+  grids.set(key,G);if(grids.size>40)grids.delete(grids.keys().next().value);
+  if(lastKey!==key)return;
+  return redraw(); // day, model or units may have changed while loading
+ }
+ $('mstate').textContent='';paint(A,D,G,k);
+}
+const redraw=()=>{const l=cur(),D=l&&S.data[l.id];if(D?.time.includes(S.date))drawMap(l,D)};
+function wipe(){shade?.remove();shade=null;pts?.clearLayers()}
+function paint(A,D,G,k){
+ wipe();
+ const m=M[k],i=G.time.indexOf(S.date),j=D.time.indexOf(S.date),ok=o=>D.m[o.id]?.[k]?.[j]!=null;
+ // Use only models that fully cover this day at the chosen place, as the tables do.
+ const P=G.p.map(p=>({m:Object.fromEntries(MODELS.filter(ok).map(o=>[o.id,p.m[o.id]]).filter(x=>x[1]))}));
+ const val=(p,q)=>S.mm==='blend'?blend(p,q,i).v:p.m[S.mm]?.[q]?.[i]??null;
+ const V=P.map(p=>val(p,k));
+ if(i<0||V.every(v=>v==null)){$('mleg').textContent='';$('mnote').textContent='';$('mstate').textContent=S.mm==='blend'?'No model in the blend has this for this day.':`${MODELS.find(o=>o.id===S.mm)?.n} has no ${m.n} for this day. Choose another model.`;return}
+ // One scale for every model on this day, so switching models compares like with like.
+ const all=P.flatMap(p=>Object.values(p.m).map(x=>x[k]?.[i])).filter(v=>v!=null);
+ let lo=m.t==='temp'?Math.min(...all):0,hi=Math.max(...all,FLOOR[k]??-Infinity);
+ if(m.t==='temp'&&hi-lo<10){const c=(hi+lo)/2;lo=c-5;hi=c+5}
+ const W=A.nx*24,H=A.ny*24,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const cx=cv.getContext('2d'),im=cx.createImageData(W,H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const gx=Math.min(A.nx-1,Math.max(0,(x+.5)/24-.5)),gy=Math.min(A.ny-1,Math.max(0,(y+.5)/24-.5)),x0=Math.min(A.nx-2,gx|0),y0=Math.min(A.ny-2,gy|0),fx=gx-x0,fy=gy-y0;
+  let s=0,w=0;for(const[a,b,q]of[[x0,y0,(1-fx)*(1-fy)],[x0+1,y0,fx*(1-fy)],[x0,y0+1,(1-fx)*fy],[x0+1,y0+1,fx*fy]]){const v=V[b*A.nx+a];if(v!=null){s+=v*q;w+=q}}
+  if(w<.01)continue;const c=colour(k,(s/w-lo)/(hi-lo)),n=(y*W+x)*4;
+  im.data[n]=c[0];im.data[n+1]=c[1];im.data[n+2]=c[2];im.data[n+3]=c[3]*255;
+ }
+ cx.putImageData(im,0,0);
+ shade=L.imageOverlay(cv.toDataURL(),A.b,{interactive:false,alt:`${m.n} shading`}).addTo(map);
+ const dk=DIRK[k],dy=A.dy/A.ny,dx=A.dx/A.nx;
+ V.forEach((v,n)=>{if(v==null)return;
+  const at=[A.b[1][0]-dy*((n/A.nx|0)+.5),A.b[0][1]+dx*(n%A.nx+.5)],d=dk?val(P[n],dk):null;
+  L.marker(at,{interactive:false,keyboard:false,icon:L.divIcon({className:'pt',iconSize:[48,44],html:(d==null?'':`<svg viewBox="0 0 20 20" style="transform:rotate(${Math.round(d+180)}deg)"><path d="M10 18V3M5 8l5-6 5 6" fill="none" stroke="var(--ink)" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`)+`<span>${fmt(m.t,v,m.t==='temp')}</span>`})}).addTo(pts)});
+ const c=cur();L.marker([c.lat,c.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'ring',iconSize:[52,52]})}).addTo(pts);
+ const css=f=>`rgba(${colour(k,f)})`;
+ $('mleg').innerHTML=`${fmt(m.t,lo)}<i id="ramp" style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(css)})"></i>${fmt(m.t,hi)}`;
+ $('mnote').textContent=`${S.mm==='blend'?'Blend':MODELS.find(o=>o.id===S.mm).n}. The ring marks ${c.n}.`+(dk?` Arrows show where the ${k==='shear'?'shear points':'wind is heading'}.`:'');
+}
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){seen=true;o.disconnect();redraw()}},{rootMargin:'150px'}).observe($('map'));
+let mapT;const mo=new ResizeObserver(()=>{clearTimeout(mapT);mapT=setTimeout(redraw,250)});mo.observe($('map'));
+
+
+/* ---------- boating ---------- */
+const SEA='https://marine-api.open-meteo.com/v1/marine?';
+const WAVES=[{id:'ecmwf_wam',n:'ECMWF'},{id:'meteofrance_wave',n:'Météo-France'},{id:'ncep_gfswave016',alt:'ncep_gfswave025',n:'GFS Wave'},{id:'gwam',n:'GWAM (Germany)'}];
+const ZONES=[['in','Inshore'],['off','Offshore']];
+const boats=new Map(),boatWait=new Map();
+let boatSeen=false,boatKey,boatRetry,pinLayer;
+S.pins??={};
+const rad=Math.PI/180;
+const nm=(a,b)=>{const h=Math.sin((b[0]-a[0])*rad/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((b[1]-a[1])*rad/2)**2;return 6880*Math.asin(Math.sqrt(h))};
+const bearing=(a,b)=>{const d=(b[1]-a[1])*rad;return(Math.atan2(Math.sin(d)*Math.cos(b[0]*rad),Math.cos(a[0]*rad)*Math.sin(b[0]*rad)-Math.sin(a[0]*rad)*Math.cos(b[0]*rad)*Math.cos(d))/rad+360)%360};
+const lonFix=x=>((x+540)%360+360)%360-180;
+const away=(p,d,b)=>[+(p[0]+d/60*Math.cos(b*rad)).toFixed(4),+lonFix(p[1]+d/60*Math.sin(b*rad)/Math.max(.1,Math.cos(p[0]*rad))).toFixed(4)];
+// Which of these points are water? The service answers a coastal land point from the nearest
+// water, so a point is land when the cell it used (1/12 degree wide) does not contain it.
+async function wetness(ps){
+ const j=[].concat(await getJSON(SEA+new URLSearchParams({latitude:ps.map(p=>p[0]).join(),longitude:ps.map(p=>p[1]).join(),daily:'wave_height_max',models:'meteofrance_wave',timezone:'GMT',forecast_days:1})));
+ return j.map((q,i)=>{const at=[+q.latitude.toFixed(3),+q.longitude.toFixed(3)],wet=q.daily.wave_height_max[0]!=null;
+  return{ask:ps[i],at,wet,land:!wet||Math.abs(at[0]-ps[i][0])>.045||Math.abs(lonFix(at[1]-ps[i][1]))>.045}});
+}
+const B16=[...Array(16).keys()].map(i=>i*22.5);
+async function findPins(l){
+ const c=[l.lat,l.lon],first=await wetness([c,...[4,10,20,35,50,75].flatMap(d=>B16.map(b=>away(c,d,b)))]);
+ const near=first.filter(x=>x.wet).sort((a,b)=>nm(c,a.at)-nm(c,b.at))[0];
+ if(!near)return{none:true};
+ // Offshore: the closest water at least 20 nm from land on every side, or else the most open water found.
+ // A 9 nm grid keeps the land check honest around islands and spits.
+ const steps=[...Array(11).keys()].map(i=>(i-5)*9),asked=steps.flatMap(y=>steps.map(x=>away(away(near.at,y,0),x,90)));
+ const spots=await wetness(asked);
+ const land=[...first,...spots].filter(x=>x.land).map(x=>x.ask),seas=[...first,...spots].filter(x=>!x.land&&nm(near.at,x.at)>=6);
+ for(const x of seas){x.room=Math.min(99,...land.map(q=>nm(x.at,q)));x.far=nm(near.at,x.at)}
+ const open=seas.filter(x=>x.room>=20).sort((a,b)=>a.far-b.far)[0]??seas.sort((a,b)=>b.room-a.room)[0];
+ const auto={in:near.at,off:open?.at??null};return{...auto,auto};
+}
+async function boatData(pins,tz){
+ const Z=ZONES.map(z=>z[0]).filter(z=>pins[z]),q={latitude:Z.map(z=>pins[z][0]).join(),longitude:Z.map(z=>pins[z][1]).join(),timezone:tz,forecast_days:10};
+ const wm=WAVES.flatMap(o=>[o.id,o.alt]).filter(Boolean),wv={h:'wave_height',p:'wave_period',d:'wave_direction',sh:'swell_wave_height',sp:'swell_wave_period',sd:'swell_wave_direction'};
+ const[A,W,T,E]=(await Promise.all([
+  getJSON(API+new URLSearchParams({...q,cell_selection:'sea',wind_speed_unit:'kn',models:MODELS.map(o=>o.id).join(),hourly:'wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation_probability'})),
+  getJSON(SEA+new URLSearchParams({...q,length_unit:'imperial',models:wm.join(),hourly:Object.values(wv).join()})),
+  getJSON(SEA+new URLSearchParams({...q,hourly:'sea_surface_temperature'})),
+  getJSON(API+new URLSearchParams({...q,cell_selection:'sea',models:'ecmwf_ifs',hourly:'sea_surface_temperature'}))])).map(x=>[].concat(x));
+ const out={at:Date.now()};
+ Z.forEach((z,n)=>{
+  const time=A[n].hourly.time,line=(j,k)=>{const at=new Map(j.hourly.time.map((t,i)=>[t,j.hourly[k]?.[i]??null]));return time.map(t=>at.get(t)??null)};
+  const D={m:Object.fromEntries(MODELS.map(o=>[o.id,Object.fromEntries(Object.entries({wind:'wind_speed_10m',gust:'wind_gusts_10m',dir:'wind_direction_10m',pop:'precipitation_probability'}).map(([k,f])=>[k,line(A[n],f+'_'+o.id).map(v=>clean(o,k,v))]))]))};
+  const waves={};
+  for(const o of WAVES)for(const id of[o.id,o.alt]){
+   if(!id||waves[o.id])continue;
+   const w=Object.fromEntries(Object.entries(wv).map(([k,f])=>[k,line(W[n],f+'_'+id)]));
+   if(w.h.some(v=>v>0))waves[o.id]=w; // some models fill lakes they do not cover with zeros
+  }
+  const warm=j=>line(j,'sea_surface_temperature').map(v=>v==null?null:v*1.8+32),by={ecmwf_wam:warm(E[n]),meteofrance_wave:warm(T[n])};
+  const sst=time.map((t,i)=>mean(Object.values(by).map(a=>a[i])));
+  out[z]={time,D,waves,sst,by};
+ });
+ return out;
+}
+const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((p,q)=>p+q)/v.length:null};
+function mixWaves(ws,i){
+ const part=(h,p,d)=>{const r=ws.filter(w=>w[h][i]!=null);if(!r.length)return[null,null,null];
+  let H=0,P=0,x=0,y=0,q=0;for(const w of r){const v=w[h][i];H+=v;if(v>0&&w[p][i]!=null){P+=v*w[p][i];q+=v}if(w[d][i]!=null){x+=v*Math.sin(w[d][i]*rad);y+=v*Math.cos(w[d][i]*rad)}}
+  return[H/r.length,q?P/q:null,Math.hypot(x,y)<1e-6?null:(Math.atan2(x,y)/rad+360)%360]};
+ const[h,p,d]=part('h','p','d'),[sh,sp,sd]=part('sh','sp','sd');return{h,p,d,sh:sh==null||h==null?sh:Math.min(sh,h),sp,sd}; // swell is part of the seas, so never above them
+}
+const ft=(v,u=true)=>v==null?'–':(us()?v:v*.3048).toFixed(1)+(u?us()?' ft':' m':'');
+const kt=(v,u=true)=>v==null?'–':Math.round(v)+(u?' kt':'');
+const sec=v=>v==null?'–':Math.round(v)+' s';
+const swell=w=>w.sh==null?'–':w.sh<.1?'None':`${ft(w.sh)}${w.sp==null?'':', '+sec(w.sp)}${w.sd==null?'':' '+fmt('dir',w.sd)}`;
+const peak=(a,k)=>a.reduce((m,x)=>x[k]!=null&&(!m||x[k]>m[k])?x:m,null);
+// Everything about one zone on one day.
+function boatDay(Z,d){
+ const hrs=Z.time.flatMap((t,i)=>t.startsWith(d)?[i]:[]).map(i=>({i,t:Z.time[i],wind:blend(Z.D,'wind',i).v,gust:blend(Z.D,'gust',i).v,dir:blend(Z.D,'dir',i).v,pop:blend(Z.D,'pop',i).v,...mixWaves(Object.values(Z.waves),i),sst:Z.sst[i]}));
+ return{hrs,wind:peak(hrs,'wind'),gust:peak(hrs,'gust'),sea:peak(hrs,'h'),swell:peak(hrs,'sh'),pop:peak(hrs,'pop')?.pop??null,sst:mean(hrs.map(h=>h.sst))};
+}
+const span=(a,f,u)=>{const v=a.filter(x=>x!=null);if(!v.length)return null;const l=f(Math.min(...v)),h=f(Math.max(...v));return(l===h?'near '+l:l+' to '+h)+u};
+function say(B){
+ const w=span(B.hrs.map(h=>h.wind),v=>kt(v,false),' kt'),s=span(B.hrs.map(h=>h.h),v=>ft(v,false),us()?' ft':' m');
+ return[w&&`${fmt('dir',B.wind.dir)} wind ${w}${B.gust?', gusts to '+kt(B.gust.gust):''}.`,
+  s?`Seas ${s}${B.sea.p?`, ${Math.round(B.sea.p)} seconds apart`:''}.`:'No wave data for this day.',
+  B.swell&&(B.swell.sh<.1?'No real swell.':`Swell up to ${ft(B.swell.sh)}${B.swell.sp?` at ${Math.round(B.swell.sp)} seconds`:''}${B.swell.sd==null?'':' from the '+fmt('dir',B.swell.sd)}.`),
+  B.sst==null?'':`Water ${fmt('temp',B.sst)}.`,B.pop!=null&&B.pop>=20?`Chance of rain ${fmt('pct',B.pop)}.`:''].filter(Boolean).join(' ');
+}
+const boatRe=()=>{const l=cur(),D=l&&S.data[l.id];if(D?.time.includes(S.date))boatUI(l,D)};
+async function boatUI(l,D){
+ $('boatT').textContent=`Boating near ${l.n}`;
+ if(!boatSeen)return;
+ const note=t=>{$('boatS').textContent=t},P=S.pins[l.id],key=boatKey=l.id+'|'+JSON.stringify(P??0);
+ if(P?.none){$('boatB').hidden=true;return note('No sea or large lake with wave forecasts was found within about 75 nautical miles. Add a coastal town to see boating conditions.')}
+ const G=boats.get(key);
+ if(!G||Date.now()-G.at>STALE){
+  if(!G)$('boatB').hidden=true;
+  note(P?'Loading boating forecast…':'Finding the nearest water…');
+  if(!boatWait.has(key))boatWait.set(key,(async()=>{
+   if(!P)S.pins[l.id]=await findPins(l);
+   else boats.set(key,await boatData(P,D.tz));
+  })().finally(()=>boatWait.delete(key)));
+  try{await boatWait.get(key)}catch(e){
+   if(boatKey!==key)return;
+   const lim=stall(e);clearTimeout(boatRetry);if(lim)boatRetry=setTimeout(boatRe,61e3);
+   return note(lim?lim+' The boating forecast will try again in a minute.':`The boating forecast could not load: ${e.message}. Select Refresh to try again.`)}
+  save();if(boatKey===key)boatRe();return;
+ }
+ note('');$('boatB').hidden=false;
+ const Z=ZONES.filter(z=>G[z[0]]),day=dfmt(S.date,{weekday:'long',month:'short',day:'numeric'}),c=[l.lat,l.lon];
+ const rough=(v,lim)=>v!=null&&v>=lim?' class="rough"':'';
+ const cells=(w,g,s,q,t)=>`<td${rough(w?.wind,19.5)}>${w?.wind==null?'–':fmt('dir',w.dir)+' '+kt(w.wind)}</td><td${rough(g?.gust,19.5)}>${kt(g?.gust)}</td><td${rough(s?.h,5.95)}>${ft(s?.h)}</td><td>${sec(s?.p)}</td><td>${q?swell(q):'–'}</td><td>${fmt('temp',t)}</td>`;
+ const th=f=>`<thead><tr><th class="name">${f}</th><th>Wind</th><th>Gusts</th><th>Seas</th><th>Period</th><th>Swell</th><th>Water</th></tr></thead>`;
+ $('zones').innerHTML=Z.map(([z,n])=>{
+  const p=P[z],B=boatDay(G[z],S.date);
+  return `<div><h3>${n}</h3><p class="mute">${Math.abs(p[0]).toFixed(2)}°${p[0]<0?'S':'N'}, ${Math.abs(p[1]).toFixed(2)}°${p[1]<0?'W':'E'}: ${Math.round(nm(c,p))} nautical miles ${fmt('dir',bearing(c,p))} of ${esc(l.n)}</p>
+  <p class="say"><strong>${dfmt(S.date,{weekday:'long'})}:</strong> ${say(B)}</p>
+  <h4>Each day at its peak</h4><div class="scroll"><table>${th('Day')}<tbody>${D.time.map(d=>{const b=boatDay(G[z],d);return `<tr class="${d===S.date?'pick':''}"><th class="name"><button class="linkb" id="b${z}-${d}" data-date="${d}">${dfmt(d,{weekday:'short',month:'short',day:'numeric'})}</button></th>${cells(b.wind,b.gust,b.sea,b.swell,b.sst)}</tr>`}).join('')}</tbody></table></div>
+  <h4>${day}, hour by hour</h4><div class="scroll"><table>${th('Time')}<tbody>${B.hrs.filter((h,i)=>i%3===0).map(h=>`<tr><th class="name">${(+h.t.slice(11,13)+11)%12+1} ${+h.t.slice(11,13)<12?'AM':'PM'}</th>${cells(h,h,h,h,h.sst)}</tr>`).join('')}</tbody></table></div></div>`}).join('');
+ // wave models side by side
+ const ids=WAVES.filter(o=>Z.some(([z])=>G[z].waves[o.id]));
+ const top=(z,w)=>{const a=G[z].time.flatMap((t,i)=>t.startsWith(S.date)?[mixWaves(w,i)]:[]);return a.some(x=>x.h==null)&&w.length===1?null:{s:peak(a,'h'),q:peak(a,'sh')}};
+ const water=(z,a)=>fmt('temp',a?mean(a.filter((v,i)=>G[z].time[i].startsWith(S.date))):null);
+ $('wmT').textContent=`Wave models side by side, ${day}`;
+ $('wm').innerHTML=`<table><thead><tr><th class="name">Peak for the day</th><th class="b">Blend</th>${ids.map(o=>`<th>${o.n}</th>`).join('')}</tr></thead><tbody>${Z.flatMap(([z,n])=>{
+  const t=[top(z,Object.values(G[z].waves)),...ids.map(o=>G[z].waves[o.id]?top(z,[G[z].waves[o.id]]):null)];
+  return[['seas',x=>ft(x?.s?.h)],['period',x=>sec(x?.s?.p)],['swell',x=>x?.q?swell(x.q):'–']].map(([k,f])=>`<tr><th class="name">${n} ${k}</th>${t.map((x,i)=>`<td${i?'':' class="b"'}>${f(x)}</td>`).join('')}</tr>`).concat(`<tr><th class="name">${n} water</th><td class="b">${water(z,G[z].sst)}</td>${ids.map(o=>`<td>${water(z,G[z].by[o.id])}</td>`).join('')}</tr>`)}).join('')}</tbody></table>`;
+ pinMap(l,P);
+}
+async function pinMap(l,P){
+ try{await loadLibs()}catch{return void($('bmap').innerHTML='<p style="padding:20px">The map could not load. Check your connection, then select Refresh.</p>')}
+ if(cur()!==l||S.pins[l.id]!==P)return;
+ if(!bmap){bmap=newMap($('bmap'),{});bmap.setView([l.lat,l.lon],7);tiles();pinLayer=L.layerGroup().addTo(bmap)}
+ const place=JSON.stringify([l.id,P]);if(bmap.place===place)return;
+ const moved=bmap.loc===l.id;bmap.place=place;bmap.loc=l.id;bmap.invalidateSize();
+ if(!moved||bmap.back){bmap.back=false;bmap.fitBounds([[l.lat,l.lon],P.in,P.off||P.in],{padding:[60,60],maxZoom:10,animate:false})}
+ pinLayer.clearLayers();
+ for(const[z,n]of ZONES){if(!P[z])continue;
+  const mk=L.marker(P[z],{draggable:true,autoPanOnFocus:false,title:'Drag to move',icon:L.divIcon({className:'pin',iconSize:[90,32],iconAnchor:[45,32],html:`<span>${n}</span>`})}).addTo(pinLayer);
+  mk.on('dragend',async()=>{
+   const g=mk.getLatLng().wrap(),at=[+g.lat.toFixed(3),+g.lng.toFixed(3)];$('boatS').textContent='Checking that spot…';
+   try{const[w]=await wetness([at]);
+    if(!w.wet){mk.setLatLng(P[z]);$('boatS').textContent='That spot is land, or water too small for the wave models. The pin went back.';return}
+    if(S.pins[l.id]!==P)return; // changed meanwhile
+    S.pins[l.id]={...P,[z]:w.land?w.at:at}; // dropped on the shore: use the nearest water
+   save();boatRe();
+   }catch(e){mk.setLatLng(P[z]);$('boatS').textContent=`The pin could not be moved: ${e.message}.`}
+  });
+ }
+}
+$('pinreset').onclick=()=>{const a=S.pins[S.sel]?.auto;if(a)S.pins[S.sel]={...a,auto:a};else delete S.pins[S.sel];save();if(bmap)bmap.back=true;boatRe()};
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){boatSeen=true;o.disconnect();boatRe()}},{rootMargin:'100px'}).observe($('boat'));
+
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth,D=S.data[S.sel];if(w!==lastW&&D){lastW=w;chart(D)}});ro.observe($('chart'));
+
+/* ---------- search ---------- */
+const ST={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+let seq=0,timer,found=[];
+const hits=(h)=>{$('hits').innerHTML=h;$('hits').hidden=!h};
+async function search(){
+ const q=$('q').value.trim(),me=++seq;found=[];
+ if(q.length<2)return hits('');
+ const c=q.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+ if(c){if(Math.abs(c[1])>90||Math.abs(c[2])>180)return hits('<p>Latitude must be within 90 and longitude within 180.</p>');
+  found=[{n:`${+c[1]}, ${+c[2]}`,r:'Coordinates',lat:+c[1],lon:+c[2]}]}
+ else try{
+  let[name,...rest]=q.split(',').map(x=>x.trim());
+  const tail=!rest.length&&name.match(/^(.+)\s([a-z]{2})$/i);
+  if(tail&&ST[tail[2].toUpperCase()]){name=tail[1];rest=[tail[2]]}
+  rest=rest.filter(Boolean);
+  const j=await getJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:rest.length?100:8,language:'en'}));
+  if(me!==seq)return;
+  found=(j.results||[]).filter(g=>rest.every(t=>{const s=ST[t.toUpperCase()];
+    return s&&g.country_code==='US'?g.admin1===s:[g.admin1,g.country,g.country_code].some(v=>v?.toLowerCase().startsWith(t.toLowerCase()))}))
+   .slice(0,8).map(g=>({n:g.name,r:[g.admin1,g.country].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude}));
+ }catch(e){if(me===seq)hits(`<p>Search failed: ${esc(e.message)}</p>`);return}
+ hits(found.length?found.map((g,i)=>`<button type="button" id="h${i}" data-hit="${i}">${esc(g.n)} <span class="mute">${esc(g.r)}</span></button>`).join(''):'<p>No match. Try the city name alone.</p>');
+}
+function add(g){
+ const id=g.lat+','+g.lon;
+ if(!S.locs.some(l=>l.id===id))S.locs.push({id,...g});
+ S.sel=id;$('q').value='';seq++;hits('');$('msg').textContent='';draw();loadAll();
+}
+$('q').addEventListener('input',()=>{clearTimeout(timer);seq++;timer=setTimeout(search,250)});
+$('form').addEventListener('submit',async e=>{e.preventDefault();clearTimeout(timer);await search();if(found[0])add(found[0])});
+$('q').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();$('h0')?.focus()}});
+$('hits').addEventListener('keydown',e=>{const n=e.key==='ArrowDown'?'nextElementSibling':e.key==='ArrowUp'?'previousElementSibling':'';if(n){e.preventDefault();(document.activeElement[n]||$('q')).focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hits('')});
+
+/* ---------- events ---------- */
+let gone=null;
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.find'))hits('');
+ const t=e.target.closest('[data-hit],[data-del],[data-loc],[data-met],[data-date],[data-undo],[data-mm]');if(!t)return;const d=t.dataset;
+ if(d.hit)return add(found[d.hit]);
+ if(d.undo){if(gone){S.locs.splice(gone.i,0,gone.l);S.sel=gone.l.id;gone=null}$('msg').textContent='';draw();return void loadAll()}
+ if(d.del){const i=S.locs.findIndex(l=>l.id===d.del);gone={i,l:S.locs[i]};S.locs.splice(i,1);
+  $('msg').innerHTML=`Removed ${esc(gone.l.n)}. <button class="linkb" data-undo="1">Undo</button>`;return draw()}
+ if(d.loc)S.sel=d.loc;
+ if(d.date)S.date=d.date;
+ if(d.met)S.met=d.met;
+ if(d.mm)S.mm=d.mm;
+ draw();
+});
+document.addEventListener('change',e=>{const w=e.target.dataset?.w;if(w){S.w[w]=+e.target.value;draw()}});
+const step=n=>{const t=S.data[S.sel]?.time,i=t?.indexOf(S.date)+n;if(t?.[i]){S.date=t[i];draw()}};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('mi').onchange=e=>{S.mi=+e.target.value;draw()};
+$('us').onclick=()=>{S.unit='us';draw()};$('si').onclick=()=>{S.unit='si';draw()};
+$('refresh').onclick=()=>{grids.clear();boats.clear();loadAll(true)};
+setInterval(()=>loadAll(),5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+draw();loadAll();
+}
+</script>
+</body>
+</html>
